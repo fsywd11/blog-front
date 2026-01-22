@@ -6,7 +6,7 @@
     <!-- 左边区域 -->
     <div class="left-card">
       <img :style="{ width: '100%', height: '100%', objectFit: 'cover' }"
-           src="@/assets/【哲风壁纸】动漫角色-原神.png"  alt="背景图片加载中..."/>
+           src="../../assets/zephyr-anime-character-genshin.png" alt="背景图片加载中..."/>
     </div>
     <div class="welcome-title">
       <div>欢迎来到我的个人博客</div>

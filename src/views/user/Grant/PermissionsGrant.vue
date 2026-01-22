@@ -1,145 +1,132 @@
-<script setup>
-import {Edit} from '@element-plus/icons-vue'
-import {ref} from 'vue'
-//文章分类数据模型
-import {useRoute} from 'vue-router';
-// 获取当前路由信息
-const route = useRoute();
-// 从查询参数中获取用户 ID
-const permissionId = ref(route.query.permissionId)
-const permissionIdDefault = ref(route.query.permissionId)
-//用户搜索时选中的角色id
-const roleId = ref()
-//文章列表数据模型
-const permissionRoles = ref([])
-//分页条数据模型
-const pageNum = ref(1)//当前页
-const total = ref(20)//总条数
-const pageSize = ref(3)//每页条数
-//当每页条数发生了变化，调用此函数
-const onSizeChange = (size) => {
-  pageSize.value = size
-  PermissionRolesList()
-}
-//当前页码发生变化，调用此函数
-const onCurrentChange = (num) => {
-  pageNum.value = num
-  PermissionRolesList()
-}
-import {allRolesList} from "@/api/roles.js";
-
-//文章分类数据模型
-const roles = ref([])
-//回显文章分类列表选择
-const rolesList = async () => {
-  let result = await allRolesList();
-  roles.value = result.data;
-}
-rolesList()
-
-const permissions= ref([])
-const permissionList = async () => {
-  let result = await allPermissionList()
-  permissions.value = result.data;
-}
-permissionList()
-
-//获取文章分页列表数据
-const PermissionRolesList = async () => {
-  let params = {
-    pageNum: pageNum.value,
-    pageSize: pageSize.value,
-    permissionId: permissionId.value ? permissionId.value : null,
-    roleId: roleId.value ? roleId.value : null
-  }
-  let result = await permissionRolesListService(params)
-  permissionRoles.value = result.data.items;
-  total.value = result.data.total;
-  await rolesList()
-  await permissionList()
-  //循环用户列表，给每个用户对象添加一个roleName属性
-  for (let i = 0; i < permissionRoles.value.length; i++) {
-    let permissionRole = permissionRoles.value[i];
-    for (let j = 0; j < roles.value.length; j++) {
-      if (String(permissionRole.roleId) === String(roles.value[j].roleId)) {
-        permissionRole.permissionRoleName = roles.value[j].roleName;
-      }
-    }
-    for (let j = 0; j < permissions.value.length; j++) {
-      if (String(permissionRole.permissionId) === String(permissions.value[j].permissionId)) {
-        permissionRole.permissionId = permissions.value[j].permissionId;
-        permissionRole.permissionName = permissions.value[j].permissionName;
-        permissionRole.permissionDescription = permissions.value[j].permissionDescription;
-      }
-    }
-  }
-}
-
-PermissionRolesList()
-import {ElMessage, ElMessageBox} from "element-plus";
+<script setup lang="js">
+import { Edit, Delete, Search, Refresh, Plus } from '@element-plus/icons-vue'
+import { ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage, ElMessageBox } from "element-plus"
+import { allRolesList } from "@/api/roles.js"
 import {
   allPermissionList,
   permissionRolesAdd,
   permissionRolesDelete,
   permissionRolesListService
-} from "@/api/permission.js";
-//控制添加分类弹窗
+} from "@/api/permission.js"
+
+// --- 路由与基础数据 ---
+const route = useRoute()
+const permissionId = ref(route.query.permissionId)
+const permissionIdDefault = ref(route.query.permissionId)
+const roleId = ref()
+const loading = ref(false)
+
+// 列表数据模型
+const permissionRoles = ref([])
+const roles = ref([])
+const permissions = ref([])
+
+// 分页数据模型
+const pageNum = ref(1)
+const total = ref(0)
+const pageSize = ref(10)
+
+// --- 数据获取与处理逻辑 ---
+
+// 获取所有角色
+const rolesList = async () => {
+  let result = await allRolesList()
+  roles.value = result.data
+}
+
+// 获取所有权限
+const permissionList = async () => {
+  let result = await allPermissionList()
+  permissions.value = result.data
+}
+
+// 获取分页列表数据
+const PermissionRolesList = async () => {
+  loading.value = true
+  try {
+    let params = {
+      pageNum: pageNum.value,
+      pageSize: pageSize.value,
+      permissionId: permissionId.value || null,
+      roleId: roleId.value || null
+    }
+
+    // 初始化基础数据
+    await rolesList()
+    await permissionList()
+
+    let result = await permissionRolesListService(params)
+    let items = result.data.items
+
+    // 数据聚合映射 (将 ID 转换为名称显示)
+    permissionRoles.value = items.map(item => {
+      const role = roles.value.find(r => String(r.roleId) === String(item.roleId))
+      const perm = permissions.value.find(p => String(p.permissionId) === String(item.permissionId))
+      return {
+        ...item,
+        permissionRoleName: role ? role.roleName : '未知角色',
+        permissionName: perm ? perm.permissionName : '未知权限',
+        permissionDescription: perm ? perm.permissionDescription : '-'
+      }
+    })
+    total.value = result.data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+PermissionRolesList()
+
+// 分页回调
+const onSizeChange = (size) => {
+  pageSize.value = size
+  PermissionRolesList()
+}
+const onCurrentChange = (num) => {
+  pageNum.value = num
+  PermissionRolesList()
+}
+
+// --- 弹窗逻辑 ---
 const dialogVisible = ref(false)
-//添加用户数据模型
+const title = ref('')
 const permissionRolesModel = ref({
   permissionId: '',
   roleId: ''
 })
-//添加用户表单校验
-//定义变量，控制弹窗的标题
-const title = ref('')
+
+const clearData = () => {
+  permissionRolesModel.value = {
+    permissionId: permissionIdDefault.value,
+    roleId: ''
+  }
+}
+
 const addPermissionRoles = async () => {
-  //如果表单数据为空，则弹出不能为空的ElMessage
-  if (permissionRolesModel.value.permissionId === '' || permissionRolesModel.value.roleId === '') {
-    ElMessage.warning('不能为空')
+  if (!permissionRolesModel.value.permissionId || !permissionRolesModel.value.roleId) {
+    ElMessage.warning('请确保权限编号和角色已选择')
     return
   }
-  //调用接口
-  let result = await permissionRolesAdd(permissionRolesModel.value)
-  ElMessage.success(result.data ? result.data : '添加成功');
-  //调用获取所有文章分类的函数
-  await PermissionRolesList();
-  //弹窗消失
+
+  await permissionRolesAdd(permissionRolesModel.value)
+  ElMessage.success('角色授权成功')
+  await PermissionRolesList()
   dialogVisible.value = false
 }
-const clearData = () => {
-  permissionRolesModel.value.permissionId = permissionIdDefault.value
-  permissionRolesModel.value.roleId = ''
-  permissionRolesModel.value.userRoleId = ''
-}
-//删除用户
+
+// --- 删除逻辑 ---
 const deleteRoles = (row) => {
-//提示用户，确认框
-  ElMessageBox.confirm(
-      '你确认要取消授权吗?',
-      '温馨提示',
-      {
-        confirmButtonText: '确认',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }
-  )
-      .then(async () => {
-        //调用接口
-        await permissionRolesDelete(row.permissionRoleId)
-        ElMessage({
-          type: 'success',
-          message: '删除成功'
-        })
-        //刷新列表
-        await PermissionRolesList();
-      })
-      .catch(() => {
-        ElMessage({
-          type: 'info',
-          message: '用户取消了删除'
-        })
-      })
+  ElMessageBox.confirm('你确认要为该权限取消此角色授权吗?', '温馨提示', {
+    confirmButtonText: '确认',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    await permissionRolesDelete(row.permissionRoleId)
+    ElMessage.success('已取消授权')
+    await PermissionRolesList()
+  }).catch(() => {})
 }
 </script>
 
@@ -147,76 +134,94 @@ const deleteRoles = (row) => {
   <el-card class="page-container">
     <template #header>
       <div class="header">
-        <span>权限管理/授权角色</span>
-        <div class="extra">
-          <el-button type="primary" @click="dialogVisible = true,title='授权角色',clearData()">授权角色</el-button>
-        </div>
+        <span class="title-text">权限管理 / <small>授权角色列表</small></span>
+        <el-button type="primary" :icon="Plus" @click="dialogVisible = true; title='授权新角色'; clearData()">授权角色</el-button>
       </div>
     </template>
 
-    <!-- 搜索表单 -->
-    <el-form inline>
-      <el-form-item label="权限编号">
-        <el-input v-model="permissionId"></el-input>
-      </el-form-item>
-      <el-form-item label="角色名称：" style="width: 300px">
-        <el-select placeholder="请选择" v-model="roleId">
-          <el-option
-              v-for="c in roles"
-              :key="c.roleId"
-              :label="c.roleName"
-              :value="c.roleId">
-          </el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="PermissionRolesList">搜索</el-button>
-        <el-button @click="permissionId='';roleId='';">重置</el-button>
-      </el-form-item>
-    </el-form>
-    <!-- 文章列表 -->
-    <el-table :data="permissionRoles" style="width: 100%">
-      <el-table-column label="编号" width="100" prop="permissionRoleId"></el-table-column>
-      <el-table-column label="权限编号" prop="permissionId"></el-table-column>
-      <el-table-column label="权限名称" prop="permissionName"></el-table-column>
-      <el-table-column label="权限说明" prop="permissionDescription"></el-table-column>
-      <el-table-column label="角色名称" prop="permissionRoleName"></el-table-column>
-      <el-table-column label="创建时间" prop="createTime"></el-table-column>
-      <el-table-column label="修改时间" prop="updateTime"></el-table-column>
-      <el-table-column label="操作" width="200">
-        <template #default="{ row }">
-          <el-button :icon="Edit" type="text" @click="deleteRoles(row)" style="color: rgba(244,70,70,0.74);">取消授权</el-button>
-        </template>
-      </el-table-column>
-      <template #empty>
-        <el-empty description="没有数据"/>
-      </template>
-    </el-table>
-
-    <!-- 分页条 -->
-    <el-pagination v-model:current-page="pageNum" v-model:page-size="pageSize" :page-sizes="[3, 5 ,10, 15]"
-                   layout="jumper, total, sizes,prev, pager, next" background :total="total"
-                   @size-change="onSizeChange"
-                   @current-change="onCurrentChange" style="margin-top: 20px; justify-content: flex-end"/>
-
-    <!-- 添加分类弹窗 -->
-    <!--prop 属性明确了表单数据对象中要绑定的字段,与rules进行校验-->
-    <el-dialog v-model="dialogVisible" :title="title" width="30%">
-      <el-form :model="permissionRolesModel" label-width="100px" style="padding-right: 30px">
+    <div class="search-area">
+      <el-form inline>
         <el-form-item label="权限编号">
-          <el-input v-model="permissionRolesModel.permissionId"></el-input>
+          <el-input v-model="permissionId" placeholder="输入编号" clearable style="width: 150px" />
         </el-form-item>
         <el-form-item label="角色名称">
-          <el-select placeholder="请选择" v-model="permissionRolesModel.roleId">
-            <el-option v-for="c in roles" :key="c.roleId" :label="c.roleName" :value="c.roleId">
-            </el-option>
+          <el-select placeholder="请选择角色进行筛选" v-model="roleId" clearable style="width: 200px">
+            <el-option v-for="c in roles" :key="c.roleId" :label="c.roleName" :value="c.roleId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :icon="Search" @click="PermissionRolesList">搜索</el-button>
+          <el-button :icon="Refresh" @click="permissionId=permissionIdDefault; roleId=''; PermissionRolesList()">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <div class="table-wrapper">
+      <el-table
+          :data="permissionRoles"
+          height="100%"
+          style="width: 100%"
+          v-loading="loading"
+          border
+          stripe
+      >
+        <el-table-column label="编号" width="90" prop="permissionRoleId" align="center" />
+        <el-table-column label="权限编号" prop="permissionId" width="120" align="center" />
+        <el-table-column label="权限名称" prop="permissionName" min-width="150" align="center" show-overflow-tooltip />
+        <el-table-column label="权限说明" prop="permissionDescription" min-width="200" align="center" show-overflow-tooltip />
+        <el-table-column label="角色名称" prop="permissionRoleName" min-width="150" align="center">
+          <template #default="{ row }">
+            <el-tag>{{ row.permissionRoleName }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="授权时间" prop="createTime" width="180" align="center" />
+        <el-table-column label="修改时间" prop="updateTime" width="180" align="center" />
+
+        <el-table-column label="操作" width="180" fixed="right" align="center">
+          <template #default="{ row }">
+            <el-button
+                :icon="Delete"
+                type="danger"
+                link
+                @click="deleteRoles(row)"
+            >取消授权</el-button>
+          </template>
+        </el-table-column>
+
+        <template #empty>
+          <el-empty description="暂无关联角色数据" />
+        </template>
+      </el-table>
+    </div>
+
+    <div class="pagination-area">
+      <el-pagination
+          v-model:current-page="pageNum"
+          v-model:page-size="pageSize"
+          :page-sizes="[5, 10, 20, 50]"
+          layout="total, sizes, prev, pager, next, jumper"
+          background
+          :total="total"
+          @size-change="onSizeChange"
+          @current-change="onCurrentChange"
+      />
+    </div>
+
+    <el-dialog v-model="dialogVisible" :title="title" width="400px" destroy-on-close>
+      <el-form :model="permissionRolesModel" label-width="90px" style="padding-right: 20px">
+        <el-form-item label="权限编号">
+          <el-input v-model="permissionRolesModel.permissionId" disabled />
+        </el-form-item>
+        <el-form-item label="选择角色">
+          <el-select placeholder="请选择要授权的角色" v-model="permissionRolesModel.roleId" style="width: 100%">
+            <el-option v-for="c in roles" :key="c.roleId" :label="c.roleName" :value="c.roleId" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
         <span class="dialog-footer">
-          <el-button type="primary" @click="addPermissionRoles()">确认</el-button>
           <el-button @click="dialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="addPermissionRoles">确认授权</el-button>
         </span>
       </template>
     </el-dialog>
@@ -224,54 +229,64 @@ const deleteRoles = (row) => {
 </template>
 
 <style lang="scss" scoped>
+/* 全屏高度锁定方案 */
 .page-container {
-  min-height: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
+
+  :deep(.el-card__body) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    padding: 16px;
+  }
 
   .header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-  }
-}
-
-/* 抽屉样式 */
-.avatar-uploader {
-  :deep() {
-    .avatar {
-      width: 178px;
-      height: 178px;
-      display: block;
-    }
-
-    .el-upload {
-      border: 1px dashed var(--el-border-color);
-      border-radius: 6px;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      transition: var(--el-transition-duration-fast);
-    }
-
-    .el-upload:hover {
-      border-color: var(--el-color-primary);
-    }
-
-    .el-icon.avatar-uploader-icon {
-      font-size: 28px;
-      color: #8c939d;
-      width: 178px;
-      height: 178px;
-      text-align: center;
+    .title-text {
+      font-weight: bold;
+      font-size: 16px;
+      color: #303133;
+      small { font-weight: normal; color: #909399; margin-left: 8px; }
     }
   }
 }
 
-.editor {
-  width: 100%;
+/* 搜索区域 */
+.search-area {
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
 
-  :deep(.ql-editor) {
-    min-height: 200px;
-  }
+/* 表格包装区域 */
+.table-wrapper {
+  flex: 1;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+/* 分页条 */
+.pagination-area {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid #f0f2f5;
+}
+
+/* 单元格微调 */
+:deep(.el-table__cell) {
+  padding: 12px 0 !important;
+}
+
+:deep(.el-table__header th) {
+  background-color: #fafafa;
+  color: #333;
+  font-weight: bold;
 }
 </style>

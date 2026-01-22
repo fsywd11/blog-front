@@ -60,7 +60,7 @@ const isDark = computed(() => darkstore.isDark)
           playsinline
           class="background-video"
       >
-        <source src="@/assets/【哲风壁纸】二次元-动态壁纸.mp4" type="video/mp4" />
+        <source src="@/assets/【哲风壁纸】二次元-动漫少女.mp4" type="video/mp4" />
         您的浏览器不支持视频播放。
       </video>
       <video

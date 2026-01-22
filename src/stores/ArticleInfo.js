@@ -11,7 +11,6 @@ const articleInfoStore = defineStore('ArticleInfo', () => {
     const removeInfo = () => {
         info.value = []
     }
-
     return { info, setInfo, removeInfo }
 }, { persist: true })
 

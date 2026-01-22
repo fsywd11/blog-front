@@ -6,6 +6,13 @@
   "description": "",
   "glyphs": [
     {
+      "icon_id": "32521467",
+      "name": "像素风_火箭",
+      "font_class": "xiangsufeng_huojian",
+      "unicode": "e7d7",
+      "unicode_decimal": 59351
+    },
+    {
       "icon_id": "2006728",
       "name": "搜索",
       "font_class": "sousuo",

@@ -4,7 +4,7 @@
 import axios from 'axios';
 import {ElMessage} from 'element-plus'
 //定义一个变量,记录公共的前缀  ,  baseURL
-const baseURL = 'http://localhost:8080';
+const baseURL = import.meta.env.VITE_API_BASE_URL;
 const instance = axios.create({
     baseURL: baseURL,
     timeout: 5000, // 新增超时配置，避免请求一直挂起
@@ -52,7 +52,7 @@ instance.interceptors.response.use(
             /*未获取令牌，即还未登录状态，令牌过期*/
             const tokenStore = useTokenStore();
             tokenStore.removeToken()
-            ElMessage.warning('请先登录！')
+            ElMessage.warning('请登录！')
         }else{
             ElMessage.error('服务异常');
         }

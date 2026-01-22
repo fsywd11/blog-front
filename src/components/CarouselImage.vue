@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { ElCarousel, ElCarouselItem } from 'element-plus';
-import { articleListController } from "@/api/article.js";
+import {articleAIServices,articleListController} from "@/api/article.js";
 
 // 1. 移除HTML标签的工具函数
 const stripHtml = (html) => {
@@ -13,13 +13,32 @@ const getShortContent = (content) => {
   const newcontent = stripHtml(content);
   return newcontent.slice(0, 20) + '...';
 };
+
+import useUserInfoStore from '@/stores/userInfo.js';
+const userInfoStore = useUserInfoStore();
 //轮播图随机显示图片
 const articles = ref([]);
 const getArticle = async () => {
   // 调用接口
-  let result = await articleListController();
-  articles.value = result.data;
+  try {
+    let result = await articleAIServices({
+      pageNum: 1,
+      pageSize: 3,
+      userId: userInfoStore.info.id || null
+    });
+    articles.value = result.data.items;
+  }catch (error) {
+    console.error("推荐服务暂不可用，切换到普通数据", error);
+    // 这里可以手动调用普通的文章列表接口作为兜底
+    await fetchNormalArticles();
+  }
 };
+
+const fetchNormalArticles = async () => {
+  // 调用普通的 articleListController
+  let result = await articleListController();
+  articles.value = result.data.items;
+}
 getArticle();
 
 </script>

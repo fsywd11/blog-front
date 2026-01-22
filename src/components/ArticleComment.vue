@@ -9,12 +9,10 @@ import { articleInfoById } from "@/api/article.js";
 import router from "@/router/index.js";
 import { commentList } from "@/api/comment.js";
 import { articleCollectListService, articleLikeListService } from "@/api/likeCollect.js";
-// 引入代码高亮库
-import hljs from 'highlight.js';
 import 'highlight.js/styles/github.css';
 // 引入封装的Markdown预览组件
 import MarkdownDisplay from "@/components/MarkdownDisplay.vue";
-
+import qrCodeImg from '@/assets/weixing.png'
 const loading = ref(false);
 // 获取当前路由信息
 const route = useRoute();
@@ -32,22 +30,21 @@ const articleDetail = ref({
   updateTime: '',
 });
 
+// 打赏二维码显示控制
+const isQrCodeShow = ref(false); // 控制二维码显示/隐藏
+
+// 打赏二维码显示逻辑
+const clickAll = () => {
+  isQrCodeShow.value = !isQrCodeShow.value; // 切换显示/隐藏状态
+};
+
+
+
 // ========== 新增：目录悬浮相关响应式数据 ==========
 const isDirFixed = ref(false); // 目录是否悬浮
 const dirRef = ref(null); // 目录容器的ref
 const dirOffsetTop = ref(0); // 目录距离页面顶部的初始距离
 const dirWidth = ref(0); // 目录的初始宽度
-
-// 代码高亮处理函数
-const highlightCodeBlocks = async () => {
-  await nextTick();
-  if (!articleContentRef.value) return;
-  const codeBlocks = articleContentRef.value.querySelectorAll('.article-content-text pre code, .article-content-text pre');
-  codeBlocks.forEach(block => {
-    const target = block.tagName === 'CODE' ? block : block.querySelector('code') || block;
-    hljs.highlightElement(target);
-  });
-};
 
 // 监听路由变化
 watch(() => route.params.id, async (newId) => {
@@ -58,11 +55,12 @@ watch(() => route.params.id, async (newId) => {
 
 // ========== 核心优化：生成唯一锚点ID（避免冲突） ==========
 const generateAnchorId = (title, index) => {
+  // 加入文章ID确保全局唯一
   const cleanTitle = title.replace(/[^\w\s]/gi, '').replace(/\s+/g, '-').toLowerCase();
-  return `anchor-${cleanTitle}-${index}`;
+  return `article-${articleId.value}-anchor-${cleanTitle}-${index}`;
 };
 
-// ========== 解析Markdown标题并注入锚点 ==========
+// ========== 解析Markdown标题并注入锚点（优化版） ==========
 const parseAndInjectAnchors = async () => {
   if (!articleDetail.value.content || !articleContentRef.value) return [];
 
@@ -97,23 +95,28 @@ const parseAndInjectAnchors = async () => {
     }
   });
 
-  // 步骤2：等待MdPreview完全渲染（延长至500ms，确保DOM生成）
-  await new Promise(resolve => setTimeout(resolve, 500));
+  // 步骤2：等待MdPreview完全渲染
+  await new Promise(resolve => setTimeout(resolve, 300));
 
   // 步骤3：为标题标签手动添加ID（强制注入，避免渲染丢失）
   const contentEl = articleContentRef.value.querySelector('.article-content-text');
-  if (!contentEl) return titles;
+  if (contentEl) {
+    const headingElements = contentEl.querySelectorAll('h1, h2, h3, h4, h5, h6');
+    // 按标题级别过滤，避免非文章标题干扰
+    const validHeadings = Array.from(headingElements).filter(el =>
+        titles.some(t => t.level === Number(el.tagName.slice(1)))
+    );
 
-  const headingElements = contentEl.querySelectorAll('h1, h2, h3, h4, h5, h6');
-  headingElements.forEach((el, idx) => {
-    if (idx < titles.length) {
-      el.id = titles[idx].id;
-      // 确保标题元素可被聚焦（解决滚动失效）
-      el.tabIndex = -1;
-    }
-  });
+    validHeadings.forEach((el, idx) => {
+      if (idx < titles.length) {
+        el.id = titles[idx].id;
+        el.dataset.anchor = titles[idx].id; // 额外标记，方便调试
+        el.tabIndex = -1; // 确保可聚焦
+      }
+    });
+  }
 
-  // ========== 新增：获取目录的初始位置和宽度（需在DOM渲染后） ==========
+  // ========== 新增：获取目录的初始位置和宽度 ==========
   await nextTick();
   if (dirRef.value) {
     const rect = dirRef.value.getBoundingClientRect();
@@ -155,9 +158,12 @@ async function getArticleDetailById() {
     loading.value = true;
 
     await nextTick();
-    await highlightCodeBlocks();
+
     titles.value = await parseAndInjectAnchors(); // 替换原fetchMarkdownTitles
-    initScrollListener();
+    // 延迟初始化监听，确保DOM完全渲染
+    setTimeout(() => {
+      initScrollListener();
+    }, 100);
   } catch (error) {
     ElMessage.error('加载文章失败');
     console.error('文章加载错误:', error);
@@ -246,82 +252,110 @@ const titles = ref([]);
 const currentIndex = ref(0);
 const articleContentRef = ref(null);
 
-// ========== 终极修复：滚动定位函数（原生锚点 + 平滑滚动） ==========
+// ========== 锚点跳转函数（精准定位） ==========
 const handleAnchorClick = async (anchor, idx) => {
   await nextTick();
   const targetEl = document.getElementById(anchor.id);
   if (!targetEl || !articleContentRef.value) return;
 
-  // 方案1：原生scrollIntoView（强制滚动，优先级最高）
-  targetEl.scrollIntoView({
-    behavior: 'smooth',
-    block: 'start', // 对齐到顶部（可改为'center'居中）
-    inline: 'nearest'
-  });
+  const contentEl = articleContentRef.value;
+  const isWindowScroll = contentEl.scrollHeight <= contentEl.clientHeight;
+  const offsetTop = 80; // 偏移量（适配导航栏/悬浮目录高度）
 
-  // 方案2：备用方案（手动滚动，解决scrollIntoView失效情况）
-  setTimeout(() => {
-    const container = articleContentRef.value;
-    const targetTop = targetEl.getBoundingClientRect().top - container.getBoundingClientRect().top;
-    container.scrollTo({
-      top: container.scrollTop + targetTop - 20, // 20px偏移
+  // 手动计算滚动位置，替代原生scrollIntoView
+  if (isWindowScroll) {
+    // 页面整体滚动
+    const elTop = targetEl.getBoundingClientRect().top;
+    window.scrollTo({
+      top: window.scrollY + elTop - offsetTop,
       behavior: 'smooth'
     });
-  }, 100);
+  } else {
+    // 文章容器滚动
+    const elTop = targetEl.getBoundingClientRect().top - contentEl.getBoundingClientRect().top;
+    contentEl.scrollTo({
+      top: elTop - offsetTop,
+      behavior: 'smooth'
+    });
+  }
 
+  // 立即更新高亮索引
   currentIndex.value = idx;
 };
 
 // ========== 滚动监听（实时更新当前标题） ==========
 const initScrollListener = () => {
+  // 移除旧的监听事件
   if (scrollHandler) {
     articleContentRef.value?.removeEventListener('scroll', scrollHandler);
+    window.removeEventListener('scroll', scrollHandler);
   }
 
   scrollHandler = () => {
     if (!articleContentRef.value || titles.value.length === 0) return;
 
-    const containerTop = articleContentRef.value.getBoundingClientRect().top;
-    let activeIndex = 0;
+    const contentEl = articleContentRef.value;
+    // 确定滚动容器和滚动距离
+    const isWindowScroll = contentEl.scrollHeight <= contentEl.clientHeight;
+    const scrollTop = isWindowScroll ? window.scrollY : contentEl.scrollTop;
+    const viewportTop = isWindowScroll ? 0 : contentEl.getBoundingClientRect().top;
+    const offsetTop = 80; // 和跳转用同一个偏移量
 
-    // 遍历所有标题，找到当前可视区域的标题
+    let closestIndex = 0;
+    let minDistance = Infinity;
+
+    // 遍历所有标题，找到距离滚动位置最近的标题
     titles.value.forEach((title, idx) => {
       const el = document.getElementById(title.id);
-      if (el) {
-        const elTop = el.getBoundingClientRect().top - containerTop;
-        if (elTop - 50 <= articleContentRef.value.scrollTop) {
-          activeIndex = idx;
-        }
+      if (!el) return;
+
+      // 计算标题顶部到滚动容器顶部的绝对距离
+      const elTop = el.getBoundingClientRect().top - viewportTop + scrollTop - offsetTop;
+      // 计算标题与当前滚动位置的距离
+      const distance = Math.max(0, scrollTop - elTop);
+
+      // 找到距离最近的标题
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestIndex = idx;
+      }
+      // 特殊情况：标题在滚动位置下方，选中该标题
+      if (elTop > scrollTop && elTop - scrollTop < minDistance) {
+        minDistance = elTop - scrollTop;
+        closestIndex = idx;
       }
     });
 
-    currentIndex.value = activeIndex;
+    // 仅在索引变化时更新
+    if (currentIndex.value !== closestIndex) {
+      currentIndex.value = closestIndex;
+    }
   };
 
+  // 绑定到容器和window，兼容所有滚动场景
   articleContentRef.value?.addEventListener('scroll', scrollHandler);
+  window.addEventListener('scroll', scrollHandler);
   // 初始化执行一次
   scrollHandler();
 };
 
 // 窗口大小监听
 const handleResize = () => {
-  isVisible.value = window.innerWidth > 900;
-  // ========== 新增：窗口大小变化时重新计算目录位置和宽度 ==========
+  // 窗口大小变化时重新计算目录位置和宽度
   if (dirRef.value) {
     const rect = dirRef.value.getBoundingClientRect();
     dirOffsetTop.value = rect.top + window.scrollY;
     dirWidth.value = rect.width;
   }
 };
-
 // 组件卸载清理
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize);
-  if (scrollHandler && articleContentRef.value) {
-    articleContentRef.value.removeEventListener('scroll', scrollHandler);
-  }
-  // ========== 新增：移除滚动监听 ==========
   window.removeEventListener('scroll', handleScroll);
+  if (scrollHandler) {
+    articleContentRef.value?.removeEventListener('scroll', scrollHandler);
+    window.removeEventListener('scroll', scrollHandler);
+  }
 });
 </script>
 
@@ -332,7 +366,7 @@ onUnmounted(() => {
       <div class="all-container">
         <!-- 左边博客文章 -->
         <el-aside>
-          <div class="left-article">
+          <div class="left-article-comment">
             <div class="head_title" :style="`background-image: url('${articleDetail.coverImg}')`">
               <div class="head_title_text">
                 <div class="title">{{ articleDetail.title }}</div>
@@ -352,8 +386,8 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- 文章内容容器（关键：移除max-height，保留position:relative） -->
-            <div class="article-content" ref="articleContentRef">
+            <!-- 文章内容容器 -->
+            <div ref="articleContentRef">
               <MarkdownDisplay
                   :content="articleDetail.content"
                   :isHtml="false"
@@ -376,15 +410,18 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <div class="tipping">
-              <el-tooltip class="box-item" effect="light" placement="top">
-                <template #content>
-                  <div class="qrCode">
-                    <div>微信 <img src="@/assets/weixing.png" alt="微信二维码"></div>
+            <div class="tipping" :class="{ 'show-qrcode': isQrCodeShow }">
+              <div class="tipping_text" @click="clickAll()">
+                <span>{{ isQrCodeShow ? '收起二维码' : 'ヾ(≧▽≦*)o！' }}</span>
+              </div>
+              <!-- 二维码显示区域 -->
+              <div class="qrCode-container" v-if="isQrCodeShow">
+                <div class="qrCode">
+                  <div>
+                    <img :src="qrCodeImg" alt="微信二维码" />
                   </div>
-                </template>
-                <div class="tipping_text"><span>ヾ(≧▽≦*)o！</span></div>
-              </el-tooltip>
+                </div>
+              </div>
             </div>
 
             <div class="goOn">
@@ -404,20 +441,18 @@ onUnmounted(() => {
         <el-main>
           <div class="right-userLogo">
             <home-right />
-            <!-- 文章目录组件：新增ref="dirRef"，动态绑定样式实现悬浮 -->
+            <!-- 文章目录组件 -->
             <div
                 ref="dirRef"
                 class="anchor-directory"
                 v-if="isVisible && titles.length"
                 :style="{
                 position: isDirFixed ? 'fixed' : 'static',
-                top: isDirFixed ? '55px' : 'auto', // 悬浮时距离顶部20px
-                right: isDirFixed ? 'auto' : 'auto', // 对齐原位置的右侧
-                width: isDirFixed ? `${dirWidth}px` : 'auto', // 保持原宽度
-                zIndex: isDirFixed ? 999 : 'auto', // 悬浮时提高层级
-                //隐藏下方滑动栏
+                top: isDirFixed ? '55px' : 'auto',
+                right: isDirFixed ? 'auto' : 'auto',
+                width: isDirFixed ? `${dirWidth}px` : 'auto',
+                zIndex: isDirFixed ? 999 : 'auto',
                 overflowX: 'hidden'
-
               }"
             >
               <div class="directory-title">文章目录</div>
@@ -453,18 +488,17 @@ onUnmounted(() => {
 .login-container {
   width: 100%;
   min-height: 100vh;
-  background-color: var(--bg);
+  background-color: var(--card-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 0;
+
   box-sizing: border-box;
 
   .el-container {
     width: 80%;
     display: flex;
     flex-direction: column;
-    gap: 20px;
 
     .all-container {
       display: flex;
@@ -479,11 +513,12 @@ onUnmounted(() => {
   width: 75%;
   flex: none;
 
-  .left-article {
-    background-color: var(--card-bg);
+  .left-article-comment {
+    background-color: var(--bg);
     border-radius: 15px;
-    padding: 20px;
+    padding: 10px;
     box-sizing: border-box;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
   }
 }
 
@@ -549,72 +584,6 @@ onUnmounted(() => {
   }
 }
 
-// 文章内容容器（关键修改：删除max-height，保留overflow-y: auto和position:relative）
-.article-content {
-  width: 100%;
-  margin-bottom: 20px;
-  overflow-y: auto; // 仅当内容超过视口时显示滚动条，否则高度自适应
-  scroll-behavior: smooth !important; // 强制平滑滚动
-  position: relative; // 关键：作为定位基准
-
-  // 滚动条样式优化
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-  &::-webkit-scrollbar-track {
-    background: #f1f1f1;
-    border-radius: 3px;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: #ccc;
-    border-radius: 3px;
-    &:hover {
-      background: #999;
-    }
-  }
-}
-
-// 文章内容文本样式
-.article-content-text {
-  font-size: 1rem;
-  line-height: 1.8;
-  color: var(--text);
-
-  h1, h2, h3, h4, h5, h6 {
-    margin: 20px 0 15px 0;
-    font-weight: bold;
-    scroll-margin-top: 20px; // 关键：锚点滚动偏移（兼容现代浏览器）
-  }
-
-  h1 { font-size: 1.8rem; }
-  h2 { font-size: 1.6rem; }
-  h3 { font-size: 1.4rem; }
-  h4 { font-size: 1.2rem; }
-  h5 { font-size: 1.1rem; }
-  h6 { font-size: 1rem; }
-
-  p { margin: 10px 0; }
-  img {
-    max-width: 100%;
-    height: auto;
-    display: block;
-    margin: 20px auto;
-    border-radius: 8px;
-  }
-
-  pre {
-    margin: 15px 0;
-    padding: 10px;
-    border-radius: 6px;
-    background: #f5f5f5;
-    overflow-x: auto;
-  }
-
-  code {
-    font-family: 'Consolas', 'Monaco', monospace;
-  }
-}
-
 // 版权信息样式
 .copyright {
   font-size: 0.8rem;
@@ -649,28 +618,6 @@ onUnmounted(() => {
   }
 }
 
-// 打赏区域
-.tipping {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-
-  .tipping_text {
-    background-color: #C0A46B;
-    color: white;
-    padding: 10px 20px;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s;
-    font-weight: bold;
-    font-size: 0.9rem;
-
-    &:hover {
-      background-color: #fc7444;
-    }
-  }
-}
-
 // 上下篇导航
 .goOn {
   display: flex;
@@ -696,7 +643,6 @@ onUnmounted(() => {
   animation: directoryEnter 0.5s ease forwards;
   opacity: 0;
   transform: translateY(20px);
-  // 新增：添加过渡效果，悬浮时更平滑
   transition: all 0.3s ease;
 
   .directory-title {
@@ -715,7 +661,7 @@ onUnmounted(() => {
       top: 0;
       height: 100%;
       width: 4px;
-      background-color: #1890ff;
+      background-color: #9744fd;
       border-radius: 2px;
     }
   }
@@ -747,8 +693,10 @@ onUnmounted(() => {
 
       &.active {
         background-color: #e6f7ff;
-        color: #1890ff;
-        font-weight: 500;
+        color: #a42bf4;
+        font-weight: 600;
+        border-left: 3px solid #a42bf4;
+        padding-left: calc(10px - 3px);
       }
 
       &.level-h1 { padding-left: 10px; }
@@ -794,17 +742,227 @@ onUnmounted(() => {
     display: none;
   }
 
-  // 移除移动端的max-height限制（原本就已删除，此处保留注释仅作提示）
-  .article-content {
-    // max-height: none !important; 【核心修改点2：此样式已无必要，可删除】
-  }
-
   .head_title {
     height: 15rem;
   }
 
   .head_title_text .title {
     font-size: 2rem;
+  }
+}
+
+/* 上下篇导航 */
+.goOn {
+  display: flex;
+  justify-content: space-between;
+  margin: 1rem 0;
+  padding: 1rem 0;
+  border-top: 1px dashed #eee;
+
+  div {
+    display: flex;
+    align-items: center;
+    color: var(--el-text-color-secondary);
+    cursor: pointer;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: var(--el-color-primary);
+    }
+
+    .el-link {
+      font-size: 0.9em;
+    }
+  }
+}
+
+/* 打赏区域样式 */
+.tipping {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  font-size: 0.86em;
+  font-weight: bold;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 1rem 0;
+  height: 60px; /* 默认高度（仅显示按钮） */
+  overflow: hidden; /* 隐藏超出部分 */
+  transition: height 0.5s ease; /* 高度过渡动画 */
+
+  // 展开状态的样式
+  &.show-qrcode {
+    height: 280px; /* 展开后高度（包含二维码） */
+  }
+
+  .tipping_text {
+    margin-top: 0.5em;
+    display: flex;
+    color: white;
+    background-color: #C0A46B;
+    width: 20%;
+    border: 1px solid var(--el-border-color);
+    height: 40px;
+    border-radius: 5px;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+
+    span {
+      margin-left: 0.6em;
+    }
+
+    &:hover {
+      background-color: #fc7444;
+    }
+  }
+
+  // 二维码容器样式
+  .qrCode-container {
+    margin-top: 15px;
+    width: 100%;
+    display: flex;
+    justify-content: center; /* 水平居中 */
+    align-items: center; /* 垂直居中 */
+    flex: 1; /* 占满剩余高度，确保垂直居中 */
+    animation: fadeIn 0.5s ease forwards; /* 二维码淡入动画 */
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .qrCode {
+    div {
+      display: flex;
+      flex-direction: column; /* 文字在上，图片在下 */
+      align-items: center; /* 文字+图片水平居中 */
+      justify-content: center; /* 文字+图片垂直居中 */
+      gap: 8px; /* 文字和图片间距 */
+    }
+
+    img {
+      width: 180px;
+      height: 180px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border-radius: 8px; /* 图片圆角 */
+    }
+  }
+
+  @media screen and (max-width: 500px) {
+    .tipping_text {
+      width: 50%;
+    }
+
+    &.show-qrcode {
+      height: 250px; /* 移动端调整展开高度 */
+    }
+
+    .qrCode img {
+      width: 150px;
+      height: 150px; /* 移动端缩小二维码 */
+    }
+  }
+}
+
+// 二维码淡入动画
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 文章标题区域 */
+.head_title {
+  border-radius: 0.4rem;
+  height: 20rem;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  .head_title_text {
+    display: flex;
+    flex-direction: column;
+    align-items: self-start;
+    color: white;
+    font-size: 15px;
+    padding: 5%;
+
+    div div {
+      background-color: rgba(255, 255, 255, 0.3);
+      border-radius: 5px;
+      margin: 5px;
+      padding: 5px;
+    }
+    div {
+      display: flex;
+    }
+
+    .title {
+      font-size: 40px;
+      margin: 10px 0;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+  }
+}
+
+/* 文章内容样式 */
+.article-content {
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+/* 版权信息样式 */
+.copyright {
+  font-size: 0.8em;
+  margin: 1rem 0;
+  padding: 1rem 2rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--el-border-color);
+
+  .license {
+    display: flex;
+
+    & > div:nth-child(1) {
+      @media screen and (max-width: 910px) {
+        width: 100%;
+        display: flex;
+      }
+    }
+
+    @media screen and (max-width: 910px) {
+      flex-direction: column;
+    }
+  }
+
+  .license_text {
+    display: flex;
+    @media screen and (max-width: 910px) {
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+  }
+
+  .copyright_a {
+    color: var(--el-text-color-secondary);
+
+    &:hover {
+      color: var(--el-color-primary);
+      text-decoration: underline;
+    }
+  }
+
+  & > div {
+    margin: 1rem 0;
+    display: flex;
+    align-items: center;
+
+    strong {
+      margin: 0 0.5rem;
+      font-weight: bold;
+      word-break: break-all;
+    }
   }
 }
 </style>

@@ -42,10 +42,8 @@ const handleContent = computed(() => {
     // 空内容提示（使用HTML）
     return '<div class="article-empty-tip">暂无文章内容</div>';
   }
-
   // DOMPurify过滤XSS
   const sanitizedContent = DOMPurify.sanitize(props.content);
-
   // isHtml为true时直接返回过滤后的HTML，否则返回Markdown文本
   return props.isHtml ? sanitizedContent : sanitizedContent;
 });
@@ -59,8 +57,8 @@ const containerHeight = computed(() => {
 <style lang="scss" scoped>
 .article-preview-container {
   width: 100%;
-  overflow: auto;
   box-sizing: border-box;
+  overflow: hidden; /* 可选：防止内部元素超出圆角范围（比如图片、代码块） */
 
   // 预览组件的根容器样式（按需调整）
   :deep(.md-preview) {
@@ -84,5 +82,6 @@ const containerHeight = computed(() => {
 
 .md-editor-dark {
   --md-bk-color: var(--bg) !important;
+  --md-color: var(--text) !important; /* 文字主色 - 适配深色背景 */
 }
 </style>

@@ -150,6 +150,24 @@ const routes = [
                   },
                  component: ()=>import("@/views/article/FriendLinksManage.vue")
              },
+            //标签管理
+             {
+                 path: '/tag/manage',
+                 name: 'TagManage',
+                  meta:{
+                      title:'标签管理'
+                  },
+                 component: ()=>import("@/views/article/TagManage.vue")
+             },
+            //文章标签关联表
+             {
+                 path: '/tag/tagArticleManage',
+                 name: 'TagArticle',
+                  meta:{
+                      title:'文章标签关联表'
+                  },
+                 component: ()=>import("@/views/article/ArticleTagManage.vue")
+             },
              //图片管理
               {
                   path: '/photo/manage',
@@ -197,6 +215,14 @@ const routes = [
                     title:'分类'
                 },
                 component: ()=>import("@/views/home/HomesCategory.vue")
+            },
+            {
+                path: '/homes/tag',
+                name: 'HomesTag',
+                meta:{
+                    title:'标签'
+                },
+                component: ()=>import("@/views/home/HomesTag.vue")
             },
             {
                 path: '/homes/music',
@@ -280,7 +306,13 @@ const routes = [
                     title:'图片'
                 },
                 component: ()=>import("@/views/home/HomesPhoto.vue")
-            }
+            },
+            { path: '/homes/tagArticles/:tagId',
+              name: 'TagArticles',
+              meta:{
+                    title:'标签文章'
+              },
+              component: () => import('@/views/home/TagArticleList.vue') }
         ]
     }
 ];

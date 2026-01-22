@@ -1,656 +1,322 @@
 <script setup lang="js">
-import { ref, computed } from 'vue';
-import Footer from "@/components/footer.vue";
-import {photoListService} from "@/api/photo.js";
-import {articleCateListService} from "@/api/article.js";
-
-// 模拟图片数据
+import { ref, computed, onMounted } from 'vue';
+import { photoListService } from "@/api/photo.js";
+import { articleCateListService } from "@/api/article.js";
+import {useRouter} from 'vue-router';
+// --- 数据状态 ---
 const photos = ref([]);
-const loadedMap = ref({});
-
-const photoList =async () => {
-  const result =await photoListService();
-  photos.value = result.data;
-}
-photoList();
-
-// 分类列表
 const categories = ref([]);
-// 回显文章分类列表选择
-const articleCategoryList = async () => {
-  let result = await articleCateListService();
-  categories.value = result.data;
-}
-articleCategoryList();
-
-// 当前分类名
+const loadedMap = ref({});
 const currentCategory = ref('all');
+const router = useRouter();
 
-// 模态框状态
+// --- 分页状态 ---
+const currentPage = ref(1);
+const pageSize = ref(12);
+
+// --- 优化：预加载核心逻辑 ---
+const preloadImage = (url) => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = url;
+    img.onload = resolve;
+    img.onerror = resolve;
+  });
+};
+
+// --- 获取数据 ---
+const initData = async () => {
+  try {
+    const [photoRes, cateRes] = await Promise.all([
+      photoListService(),
+      articleCateListService()
+    ]);
+    photos.value = photoRes.data;
+    categories.value = cateRes.data;
+
+    const firstPage = photos.value.slice(0, pageSize.value);
+    firstPage.forEach(p => preloadImage(p.thumbnailUrl));
+  } catch (error) {
+    console.error("Failed to fetch data:", error);
+  }
+};
+
+onMounted(() => {
+  initData();
+});
+
+// --- 计算属性 ---
+const filteredPhotos = computed(() => {
+  if (currentCategory.value === 'all') return photos.value;
+  return photos.value.filter(p => p.categoryName === currentCategory.value);
+});
+
+const paginatedPhotos = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value;
+  return filteredPhotos.value.slice(start, start + pageSize.value);
+});
+
+const totalPages = computed(() => Math.ceil(filteredPhotos.value.length / pageSize.value));
+
+// --- 交互逻辑 ---
+const changeCategory = (name) => {
+  currentCategory.value = name;
+  currentPage.value = 1;
+};
+
+const goToPage = (page) => {
+  if (page >= 1 && page <= totalPages.value) {
+    currentPage.value = page;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+// --- 模态框逻辑 ---
 const modalOpen = ref(false);
 const currentPhoto = ref({});
 const currentIndex = ref(0);
 
-// 计算属性：过滤后的照片
-const filteredPhotos = computed(() => {
-  if (currentCategory.value === 'all') {
-    return photos.value;
-  }
-  return photos.value.filter(photo => photo.categoryName === currentCategory.value);
-});
-
-const markLoaded = (id) => {
-  loadedMap.value[id] = true;
-};
-
-// 过滤照片
-const filterPhotos = (category) => {
-  currentCategory.value = category.categoryName;
-};
-
-// 打开模态框
 const openModal = (photo) => {
   currentPhoto.value = photo;
   currentIndex.value = filteredPhotos.value.findIndex(p => p.id === photo.id);
   modalOpen.value = true;
-  document.body.style.overflow = 'hidden'; // 防止背景滚动
+  document.body.style.overflow = 'hidden';
+  prefetchNeighbors(currentIndex.value);
 };
 
-// 关闭模态框
+const prefetchNeighbors = (index) => {
+  const next = filteredPhotos.value[index + 1];
+  const prev = filteredPhotos.value[index - 1];
+  if (next) preloadImage(next.url);
+  if (prev) preloadImage(prev.url);
+};
+
 const closeModal = () => {
   modalOpen.value = false;
-  document.body.style.overflow = ''; // 恢复背景滚动
+  document.body.style.overflow = '';
 };
 
-// 上一张照片
-const prevPhoto = () => {
-  if (currentIndex.value > 0) {
-    currentIndex.value--;
-    currentPhoto.value = filteredPhotos.value[currentIndex.value];
+const shiftPhoto = (step) => {
+  const newIdx = currentIndex.value + step;
+  if (newIdx >= 0 && newIdx < filteredPhotos.value.length) {
+    currentIndex.value = newIdx;
+    currentPhoto.value = filteredPhotos.value[newIdx];
+    const prefetchIdx = step > 0 ? newIdx + 1 : newIdx - 1;
+    if (filteredPhotos.value[prefetchIdx]) preloadImage(filteredPhotos.value[prefetchIdx].url);
   }
 };
 
-// 下一张照片
-const nextPhoto = () => {
-  if (currentIndex.value < filteredPhotos.value.length - 1) {
-    currentIndex.value++;
-    currentPhoto.value = filteredPhotos.value[currentIndex.value];
-  }
-};
-
-// 图片下载功能
 const downloadImage = (url) => {
-  try {
-    // 处理文件名
-    let fileName = currentPhoto.value.title
-        ? currentPhoto.value.title.replace(/[^a-zA-Z0-9_]/g, '_')
-        : `photo_${currentPhoto.value.id}`;
-    fileName += '.jpg';
-
-    // 创建a标签直接下载（不经过fetch，避免CORS）
-    const link = document.createElement('a');
-    // 直接使用原URL（部分浏览器可能仍会拦截）
-    link.href = url;
-    link.download = fileName; // 强制指定文件名和格式
-    link.target = '_blank'; // 新窗口打开（避免某些浏览器拦截）
-
-    document.body.appendChild(link);
-    link.click();
-
-    // 清理
-    setTimeout(() => {
-      document.body.removeChild(link);
-    }, 100);
-  } catch (error) {
-    console.error('下载失败:', error);
-    alert('图片下载失败，可能由于浏览器安全限制，请右键保存图片');
-  }
+  window.open(url, '_blank');
 };
 </script>
 
-
 <template>
-  <!-- 页面标题 -->
-  <div class="photo-header">
-    <div class="container header-row">
-      <div>
-        <h1 class="page-title">我的相册</h1>
-        <p class="page-description">记录生活中的美好瞬间</p>
-      </div>
-    </div>
-  </div>
-  <div class="photo-album-container">
-    <!-- 分类筛选 -->
-    <div class="album-filter">
-      <div class="container">
-        <div class="filter-buttons">
-          <button class="filter-btn" :class="{ active: currentCategory === 'all' }" @click="currentCategory = 'all'">
-            全部
-          </button>
-          <button v-for="category in categories" :key="category.id" class="filter-btn"
-                  :class="{ active: currentCategory === category.categoryName }"
-                  @click="filterPhotos(category)">
-            {{ category.categoryName }}
-          </button>
+  <div class="gallery-app">
+    <main class="main-content">
+      <div class="photo-grid">
+        <div
+            v-for="photo in paginatedPhotos"
+            :key="photo.id"
+            class="photo-card"
+            @click="openModal(photo)"
+        >
+          <div class="img-box" :class="{ loaded: loadedMap[photo.id] }">
+            <img :src="photo.thumbnailUrl" @load="loadedMap[photo.id] = true" loading="lazy" decoding="async" />
+            <div class="info-mask">
+              <span>{{ photo.title }}</span>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- 相册网格 -->
-    <div class="album-grid">
-      <div class="container">
-        <div class="photos-container">
-          <div v-for="photo in filteredPhotos" :key="photo.id" class="photo-item" @click="openModal(photo)">
-            <div class="photo-wrapper" :class="{ loaded: loadedMap[photo.id] }">
-              <div class="photo-surface">
-                <img
-                    :src="photo.thumbnailUrl"
-                    :alt="photo.title"
-                    class="photo-image"
-                    loading="lazy"
-                    decoding="async"
-                    @load="markLoaded(photo.id)"
-                />
+      <div v-if="paginatedPhotos.length === 0" class="empty-hint">暂无图片数据</div>
+
+      <div class="pagination-section">
+        <span class="total-count">共 {{ filteredPhotos.length }} 条</span>
+        <div class="pager">
+          <button :disabled="currentPage === 1" @click="goToPage(currentPage - 1)">
+            <i class="fa fa-chevron-left"></i>
+          </button>
+          <div class="page-numbers">
+            <button v-for="p in totalPages" :key="p" :class="{ active: p === currentPage }" @click="goToPage(p)">{{ p }}</button>
+          </div>
+          <button :disabled="currentPage === totalPages" @click="goToPage(currentPage + 1)">
+            <i class="fa fa-chevron-right"></i>
+          </button>
+        </div>
+        <div class="jump-box">
+          前往 <input type="number" v-model.number="currentPage" @keyup.enter="goToPage(currentPage)"> 页
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom-controls">
+      <div class="black-bar">
+        <div class="user-info">
+          <img src="http://youke.xn--y7xa690gmna.cn/s1/2026/01/17/696b5300c39e0.jpg" class="avatar-photo" @click="router.push('/homes/home')" />
+          <span class="username">我的相册</span>
+        </div>
+        <div class="bar-links">
+          <div class="category-trigger">
+            <span class="trigger-label">分类: {{ currentCategory === 'all' ? '全部' : currentCategory }}</span>
+            <div class="category-popover">
+              <div class="popover-inner">
+                <div class="cate-item" :class="{ active: currentCategory === 'all' }" @click="changeCategory('all')">全部图片</div>
+                <div v-for="item in categories" :key="item.id" class="cate-item" :class="{ active: currentCategory === item.categoryName }" @click="changeCategory(item.categoryName)">{{ item.categoryName }}</div>
               </div>
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">{{ photo.title }}</h3>
-                  <p class="photo-category">{{ photo.categoryName }}</p>
+            </div>
+          </div>
+          <span class="bar-item" @click="router.push('/homes/about')">关于</span>
+          <span class="bar-item icp">备案信息号-2</span>
+        </div>
+      </div>
+    </footer>
+
+    <Transition name="fade">
+      <div class="lightbox" v-if="modalOpen" @click="closeModal">
+        <div class="lightbox-container" @click.stop>
+          <button class="close-lightbox" @click="closeModal">&times;</button>
+
+          <button class="nav-arrow prev" @click="shiftPhoto(-1)" :v-show="currentIndex > 0" :disabled="currentIndex === 0">
+            <i class="fa fa-chevron-left"></i>
+          </button>
+
+          <div class="view-stage">
+            <div class="image-wrapper">
+              <img :src="currentPhoto.url" class="full-img" decoding="async" />
+
+              <div class="img-info-bar">
+                <div class="info-left">
+                  <span class="info-item"><i class="fa fa-bolt"></i> 热度 {{ currentPhoto.viewCount || Math.floor(Math.random()*100) }}</span>
+                  <span class="info-item"><i class="fa fa-download"></i> 下载量 {{ currentPhoto.downloadCount || Math.floor(Math.random()*20) }}</span>
+                  <span v-if="currentPhoto.size" class="info-item"><i class="fa fa-image"></i> 大小 {{ currentPhoto.size }}</span>
+                  <span v-if="currentPhoto.createTime" class="info-item"><i class="fa fa-clock-o"></i> {{ currentPhoto.createTime }}</span>
                 </div>
+
+                <button class="btn-download-raw" @click="downloadImage(currentPhoto.url)">
+                  <i class="fa fa-cloud-download"></i> 原图下载
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- 空状态 -->
-          <div v-if="filteredPhotos.length === 0" class="empty-state">
-            <i class="fa fa-image"></i>
-            <p>没有找到照片</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 图片预览模态框 -->
-    <div class="photo-modal" :class="{ 'active': modalOpen }" @click="closeModal">
-      <div class="modal-content" @click.stop>
-        <button class="close-modal" @click="closeModal">
-          <i class="fa fa-times"></i>
-        </button>
-
-        <!-- 下载按钮 -->
-        <button class="download-btn" @click="downloadImage(currentPhoto.url)">
-          <i class="fa fa-download"></i> 下载图片
-        </button>
-
-        <div class="modal-header">
-          <h2 class="modal-title">{{ currentPhoto.title }}</h2>
-          <p class="modal-category">{{ currentPhoto.categoryName }}</p>
-        </div>
-
-        <div class="modal-body">
-          <div class="photo-viewer">
-            <img :src="currentPhoto.url" :alt="currentPhoto.title" class="modal-image" />
-          </div>
-
-          <div class="photo-description">
-            <p v-html="currentPhoto.description"></p>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button class="prev-btn" @click="prevPhoto" :disabled="currentIndex === 0">
-            <i class="fa fa-angle-left"></i> 上一张
-          </button>
-          <button class="next-btn" @click="nextPhoto" :disabled="currentIndex === filteredPhotos.length - 1">
-            下一张 <i class="fa fa-angle-right"></i>
+          <button class="nav-arrow next" @click="shiftPhoto(1)" :v-show="currentIndex < filteredPhotos.length - 1" :disabled="currentIndex === filteredPhotos.length - 1">
+            <i class="fa fa-chevron-right"></i>
           </button>
         </div>
       </div>
-    </div>
-  </div>
-  <div style="width: 100%">
-    <Footer/>
+    </Transition>
   </div>
 </template>
 
-
 <style scoped lang="scss">
-.photo-album-container{
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  transition: background-color 0.3s ease;
+/* --- 基础样式保持不变 --- */
+.gallery-app { margin-top: 57px; min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; }
+.main-content { flex: 1;padding-bottom: 80px;
+  .pagination-section { height: 80px; display: flex; align-items: center; justify-content: center; gap: 20px; font-size: 13px; color: #666; border-top: 1px solid #eee;
+    .pager { display: flex; align-items: center; gap: 5px;
+      button { border: 1px solid #ddd; background: white; padding: 4px 10px; border-radius: 3px; cursor: pointer; &.active { background: #409eff; color: white; border-color: #409eff; } &:disabled { opacity: 0.4; cursor: not-allowed; } }
+    }
+    .jump-box input { width: 40px; text-align: center; border: 1px solid #ddd; border-radius: 3px; }
+  }
 }
+.photo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+@media (max-width: 1024px) { .photo-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 600px) { .photo-grid { grid-template-columns: repeat(2, 1fr); } }
 
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-
-.header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-/* 页面标题样式 */
-.photo-header {
-  padding: 52px 0 32px 0;
-  text-align: center;
-  background: var(--card-bg);
-  transition: background-color 0.3s ease;
-}
-
-.page-title {
-  font-size: 28px;
-  font-weight: 700;
-  margin-bottom: 8px;
-  color: var(--text);
-  transition: color 0.3s ease;
-}
-
-.page-description {
-  font-size: 14px;
-  color: var(--muted);
-  max-width: 800px;
-  margin: 0 auto;
-  transition: color 0.3s ease;
-}
-
-/* 分类筛选样式 */
-.album-filter {
-  padding: 16px 0;
-  background-color: var(--card-bg);
-  box-shadow: 0 1px 3px var(--shadow);
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
-}
-
-.filter-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-}
-
-.filter-btn {
-  background-color: rgba(0, 0, 0, 0);
-  color: var(--muted);
-  border: none;
-  padding: 8px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s ease;
-}
-
-.filter-btn:hover {
-  background-color: rgba(0, 0, 0, 0.04);
-}
-
-.filter-btn.active {
-  background-color: var(--accent);
-  color: #fff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-}
-
-/* 相册网格样式 */
-.album-grid {
-  padding: 32px 0;
-  background: transparent;
-}
-
-.photos-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 20px;
-}
-
-@media (min-width: 576px) {
-  .photos-container {
-    grid-template-columns: repeat(3, 1fr);
+.photo-card {
+  aspect-ratio: 4 / 3; overflow: hidden; cursor: pointer; background: transparent; /* 改为透明，防止灰色背景在边缘产生微小色差 */margin: -0.1px; /* 极其微小的负边距可以对冲渲染缝隙 */
+  .img-box {
+    width: 100%; height: 100%; position: relative; opacity: 0; transition: opacity 0.4s;
+    &.loaded { opacity: 1; }
+    img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; transform: scale(1.01); /* 稍微放大一点点图片，填补可能的计算空隙 */}
+    &:hover img { transform: scale(1.08); }
+    .info-mask { position: absolute; inset: 0; background: rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; color: white; opacity: 0; transition: 0.3s; }
+    &:hover .info-mask { opacity: 1; }
   }
 }
 
-@media (min-width: 768px) {
-  .photos-container {
-    grid-template-columns: repeat(4, 1fr);
+.bottom-controls { position: fixed; bottom: 0; left: 0; width: 100%; z-index: 100; }
+
+.black-bar { background: #121212cc;backdrop-filter: saturate(180%) blur(20px);color: #eee; height: 80px; padding: 0 30px; display: flex; align-items: center; justify-content: space-between;
+  .user-info { display: flex; align-items: center; gap: 10px; .avatar-photo { width: 24px; height: 24px; border-radius: 50%;&:hover { cursor: pointer;} } }
+  .bar-links { display: flex; gap: 20px; font-size: 13px; .bar-item { cursor: pointer; &:hover { color: #fff; } } }
+}
+.category-trigger {
+  position: relative; cursor: pointer;
+  .category-popover { position: absolute; bottom: 40px; right: 0; width: 160px; background: #333; border-radius: 4px; box-shadow: 0 -5px 15px rgba(0,0,0,0.3); padding: 8px 0; visibility: hidden; opacity: 0; transform: translateY(10px); transition: 0.3s; z-index: 110; }
+  &:hover .category-popover { visibility: visible; opacity: 1; transform: translateY(0); }
+  .popover-inner { max-height: 300px; overflow-y: auto; &::-webkit-scrollbar { width: 4px; } &::-webkit-scrollbar-thumb { background: #555; border-radius: 2px; }
+    .cate-item { padding: 10px 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: 0.2s; color: #bbb; &:hover { background: #444; color: #fff; } &.active { color: #409eff; font-weight: bold; } }
   }
 }
 
-@media (min-width: 1024px) {
-  .photos-container {
-    grid-template-columns: repeat(5, 1fr);
+/* --- 优化后的 Lightbox 样式 --- */
+.lightbox {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 2000; display: flex; align-items: center; justify-content: center;
+
+  .lightbox-container {
+    position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  }
+
+  .view-stage {
+    position: relative; width: 85%; height: 85%; display: flex; justify-content: center; align-items: center;
+
+    .image-wrapper {
+      position: relative; display: inline-block; max-width: 100%; max-height: 100%; box-shadow: 0 0 30px rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden;
+    }
+  }
+
+  .full-img {
+    display: block; max-width: 100%; max-height: 85vh; object-fit: contain;
+  }
+
+  /* 底部信息条 - 对应图片效果 */
+  .img-info-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(0, 0, 0, 0.45); /* 半透明背景 */
+    backdrop-filter: blur(4px);
+    padding: 12px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    color: #e0e0e0; font-size: 13px;
+
+    .info-left {
+      display: flex; gap: 18px; align-items: center;
+      .info-item {
+        display: flex; align-items: center; gap: 6px; opacity: 0.9;
+        i { font-size: 14px; }
+      }
+    }
+
+    .btn-download-raw {
+      background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff; padding: 6px 14px; border-radius: 18px; cursor: pointer;
+      font-size: 12px; display: flex; align-items: center; gap: 6px; transition: 0.2s;
+      &:hover { background: rgba(255, 255, 255, 0.25); border-color: #fff; }
+    }
+  }
+
+  /* 侧边切换箭头 */
+  .nav-arrow {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: #fff; font-size: 44px;
+    cursor: pointer; padding: 40px; opacity: 0.4; transition: 0.3s; z-index: 10;
+    &:hover:not(:disabled) { opacity: 1; transform: translateY(-50%) scale(1.1); }
+    &:disabled { opacity: 0; cursor: default; }
+    &.prev { left: 20px; }
+    &.next { right: 20px; }
+  }
+
+  /* 右上角关闭按钮 */
+  .close-lightbox {
+    position: absolute; top: 30px; right: 40px;
+    background: none; border: none; color: #fff; font-size: 36px;
+    cursor: pointer; opacity: 0.6; transition: 0.2s; z-index: 100;
+    &:hover { opacity: 1; transform: rotate(90deg); }
   }
 }
 
-.photo-item {
-  cursor: pointer;
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.06), 0 10px 10px rgba(0, 0, 0, 0.04);
-  background: var(--card-bg);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
-}
-
-.photo-item:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 18px 32px rgba(0, 0, 0, 0.1);
-}
-
-.photo-wrapper {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 4/3;
-  background: var(--bg);
-  transition: background-color 0.3s ease;
-}
-
-.photo-wrapper::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(255,255,255,0.32) 0%, rgba(0,0,0,0.05) 100%);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.photo-wrapper.loaded::after {
-  opacity: 1;
-}
-
-.photo-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s ease, filter 0.35s ease;
-  filter: saturate(1.02);
-}
-
-.photo-item:hover .photo-image {
-  transform: scale(1.03);
-}
-
-.photo-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.58), rgba(0, 0, 0, 0.05));
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  display: flex;
-  align-items: flex-end;
-}
-
-.photo-item:hover .photo-overlay {
-  opacity: 1;
-}
-
-.photo-info {
-  padding: 14px;
-  color: #fff;
-}
-
-.photo-title {
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-
-.photo-category {
-  font-size: 12px;
-  color: #e2e8f0;
-}
-
-/* 空状态样式 */
-.empty-state {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 32px 0;
-  color: var(--muted);
-  transition: color 0.3s ease;
-}
-
-:global(body.dark) .photo-album-container {
-  background: var(--bg);
-}
-
-:global(body.dark) .photo-header {
-  background: var(--card-bg);
-}
-
-:global(body.dark) .page-title {
-  color: #f5f7fb;
-}
-
-:global(body.dark) .page-description {
-  color: #c7cbd6;
-}
-
-:global(body.dark) .album-filter {
-  background-color: #151824;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
-
-:global(body.dark) .filter-btn {
-  color: #cfd3dc;
-}
-
-:global(body.dark) .filter-btn:hover {
-  background-color: #23273a;
-  color: #fff;
-}
-
-:global(body.dark) .filter-btn.active {
-  background-color: #409eff;
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(64, 158, 255, 0.35);
-}
-
-:global(body.dark) .photo-item {
-  background: #111217;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.18);
-}
-
-:global(body.dark) .photo-wrapper {
-  background: #191b24;
-}
-
-:global(body.dark) .empty-state {
-  color: #c7cbd6;
-}
-
-.empty-state i {
-  font-size: 48px;
-  color: #cbd5e1;
-  margin-bottom: 12px;
-}
-
-.empty-state p {
-  font-size: 16px;
-  color: #64748b;
-}
-
-/* 模态框样式 */
-.photo-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(10, 12, 20, 0.55);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
-  z-index: 200;
-}
-
-.photo-modal.active {
-  opacity: 1;
-  visibility: visible;
-}
-
-.modal-content {
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(22px) saturate(1.4);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  border-radius: 16px;
-  width: 90%;
-  max-width: 900px;
-  height: 90vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transform: scale(0.95);
-  transition: transform 0.3s ease;
-  position: relative; /* 新增：为下载按钮提供定位上下文 */
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
-}
-
-.photo-modal.active .modal-content {
-  transform: scale(1);
-}
-
-.close-modal {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-size: 24px;
-  cursor: pointer;
-  z-index: 10;
-  transition: transform 0.2s ease, background 0.2s ease;
-  border-radius: 12px;
-  padding: 6px 10px;
-}
-
-.close-modal:hover {
-  transform: rotate(90deg);
-  background: rgba(255, 255, 255, 0.26);
-}
-
-/* 下载按钮样式 */
-.download-btn {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  padding: 6px 12px;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  z-index: 10;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.download-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
-  transform: translateX(-50%) translateY(-1px);
-}
-
-.download-btn i {
-  margin-right: 6px;
-}
-
-.modal-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.modal-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: #f5f7fb;
-}
-
-.modal-category {
-  font-size: 14px;
-  color: rgba(245, 247, 251, 0.75);
-}
-
-.modal-body {
-  flex: 1;
-  overflow: hidden;
-  padding: 20px;
-}
-
-.photo-viewer {
-  text-align: center;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.modal-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: 12px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
-}
-
-.photo-description {
-  font-size: 14px;
-  color: rgba(245, 247, 251, 0.86);
-  line-height: 1.8;
-}
-
-.modal-footer {
-  padding: 12px 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  justify-content: space-between;
-}
-
-.prev-btn,
-.next-btn {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  padding: 10px 14px;
-  border-radius: 12px;
-  cursor: pointer;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.prev-btn:hover,
-.next-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
-  transform: translateY(-1px);
-}
-
-.prev-btn:disabled,
-.next-btn:disabled {
-  background: rgba(255, 255, 255, 0.12);
-  cursor: not-allowed;
-}
-
-.prev-btn i {
-  margin-right: 6px;
-}
-
-.next-btn i {
-  margin-left: 6px;
-}
+.fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
 </style>

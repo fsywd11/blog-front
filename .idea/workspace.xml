@@ -4,8 +4,17 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="ae092163-77c1-4800-8cbc-57fff0a1af57" name="更改" comment="修改了编辑器，集成了md-editor-v3编辑器">
-      <change afterPath="$PROJECT_DIR$/src/stores/articleStore.js" afterDir="false" />
+    <list default="true" id="ae092163-77c1-4800-8cbc-57fff0a1af57" name="更改" comment="实现了文章目录和文章分页数据的pinia全局存储和访问">
+      <change afterPath="$PROJECT_DIR$/.env.development" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/api/taglist.js" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/assets/preview.gif" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/assets/【哲风壁纸】二次元-动漫少女.mp4" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/views/article/ArticleTagManage.vue" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/views/article/TagManage.vue" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/views/home/HomesTag.vue" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/views/home/TagArticleList.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources.xml" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.package-lock.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/@element-plus_icons-vue.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/@element-plus_icons-vue.js" afterDir="false" />
@@ -13,10 +22,6 @@
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/@vueup_vue-quill.js.map" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/@vueup_vue-quill.js.map" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/_metadata.json" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/_metadata.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/axios.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/axios.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/chunk-TN6XA7V6.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/chunk-TN6XA7V6.js.map" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/chunk-UQWBJQZ5.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/chunk-UQWBJQZ5.js.map" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/clipboard.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/clipboard.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/dompurify.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/dompurify.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/element-plus.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/element-plus.js" afterDir="false" />
@@ -30,8 +35,10 @@
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/pinia.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/pinia.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/pinia.js.map" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/pinia.js.map" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/quill-image-uploader.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/quill-image-uploader.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/quill.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/quill.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue-audio-better.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/vue-audio-better.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/quill.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/quill.js.map" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue-audio-better.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue-audio-better.js.map" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue-lazyload.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/vue-lazyload.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue-lazyload.js.map" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/vue-lazyload.js.map" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue-router.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/vue-router.js" afterDir="false" />
@@ -39,15 +46,149 @@
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/vue.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue3-danmaku.js" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/vue3-danmaku.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node_modules/.vite/deps/vue3-danmaku.js.map" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/.vite/deps/vue3-danmaku.js.map" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/assert.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/assert.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/assert/strict.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/assert/strict.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/async_hooks.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/async_hooks.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/buffer.buffer.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/buffer.buffer.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/buffer.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/buffer.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/child_process.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/child_process.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/cluster.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/cluster.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/console.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/console.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/constants.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/constants.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/crypto.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/crypto.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/dgram.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/dgram.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/diagnostics_channel.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/diagnostics_channel.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/dns.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/dns.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/dns/promises.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/dns/promises.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/dom-events.d.ts" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/domain.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/domain.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/events.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/events.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/fs.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/fs.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/fs/promises.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/fs/promises.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/globals.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/globals.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/globals.typedarray.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/globals.typedarray.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/http.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/http.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/http2.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/http2.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/https.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/https.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/index.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/index.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/inspector.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/inspector.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/module.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/module.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/net.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/net.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/os.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/os.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/path.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/path.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/perf_hooks.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/perf_hooks.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/process.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/process.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/punycode.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/punycode.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/querystring.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/querystring.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/readline.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/readline.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/readline/promises.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/readline/promises.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/repl.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/repl.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/sea.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/sea.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/sqlite.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/sqlite.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/stream.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/stream.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/stream/consumers.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/stream/consumers.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/stream/promises.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/stream/promises.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/stream/web.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/stream/web.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/string_decoder.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/string_decoder.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/test.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/test.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/timers.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/timers.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/timers/promises.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/timers/promises.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/tls.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/tls.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/trace_events.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/trace_events.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/ts5.1/compatibility/disposable.d.ts" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/ts5.1/index.d.ts" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/ts5.6/buffer.buffer.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/ts5.6/buffer.buffer.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/ts5.6/globals.typedarray.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/ts5.6/globals.typedarray.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/ts5.6/index.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/ts5.6/index.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/ts5.7/index.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/ts5.7/index.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/tty.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/tty.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/url.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/url.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/util.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/util.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/v8.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/v8.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/vm.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/vm.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/wasi.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/wasi.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/worker_threads.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/worker_threads.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/@types/node/zlib.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/@types/node/zlib.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/agent.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/agent.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/client.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/client.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/diagnostics-channel.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/diagnostics-channel.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/dispatcher.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/dispatcher.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/env-http-proxy-agent.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/env-http-proxy-agent.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/errors.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/errors.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/eventsource.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/eventsource.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/fetch.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/fetch.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/h2c-client.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/h2c-client.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/handlers.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/handlers.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/index.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/index.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/interceptors.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/interceptors.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/mock-agent.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/mock-agent.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/mock-client.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/mock-client.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/mock-interceptor.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/mock-interceptor.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/mock-pool.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/mock-pool.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/pool.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/pool.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/proxy-agent.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/proxy-agent.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/retry-handler.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/retry-handler.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/webidl.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/webidl.d.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node_modules/undici-types/websocket.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/node_modules/undici-types/websocket.d.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/api/article.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/api/article.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/api/comment.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/api/comment.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/api/search.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/api/search.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/iconfont/demo_index.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/iconfont/demo_index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/iconfont/iconfont.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/iconfont/iconfont.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/iconfont/iconfont.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/iconfont/iconfont.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/iconfont/iconfont.json" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/iconfont/iconfont.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/iconfont/iconfont.ttf" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/iconfont/iconfont.ttf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/iconfont/iconfont.woff" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/iconfont/iconfont.woff" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/iconfont/iconfont.woff2" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/iconfont/iconfont.woff2" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/main.scss" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/main.scss" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/【哲风壁纸】动漫角色-原神.png" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/zephyr-anime-character-genshin.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/components/ArticleComment.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/ArticleComment.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/CarouselImage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/CarouselImage.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/components/Comment.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/Comment.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/Cube.vue" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/Loading.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/Loading.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/MarkdownDisplay.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/MarkdownDisplay.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/MoveMenu.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/MoveMenu.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/footer.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/footer.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/homeRight.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/homeRight.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/router/index.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/router/index.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/stores/ArticleInfo.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/stores/ArticleInfo.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/stores/articleStore.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/stores/articleStore.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/utils/request.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/utils/request.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/Layout.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/Layout.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/article/ArticleCategory.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/article/ArticleCategory.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/views/article/ArticleEdit.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/article/ArticleEdit.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/views/article/ArticleForm.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/article/ArticleForm.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/views/article/ArticleManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/article/ArticleManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/article/FriendLinksManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/article/FriendLinksManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/article/MessageManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/article/MessageManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/article/PhotoManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/article/PhotoManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/FriendLink.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/FriendLink.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/HomePageLayout.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomePageLayout.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/HomersLogin.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomersLogin.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/HomesCategory.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomesCategory.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/HomesLogined.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomesLogined.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/HomesMessage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomesMessage.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/views/home/HomesPages.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomesPages.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/HomesPhoto.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomesPhoto.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/HomesTimeLine/HomesTimeline.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/HomesTimeLine/HomesTimeline.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/TreeHoles.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/TreeHoles.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/home/music/HomesMusic.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/home/music/HomesMusic.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/CommentManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/CommentManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/Grant/PermissionsGrant.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/Grant/PermissionsGrant.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/Grant/RolesGrant.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/Grant/RolesGrant.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/Grant/UsersGrant.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/Grant/UsersGrant.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/PermissionManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/PermissionManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/RolesManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/RolesManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/TreeholesManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/TreeholesManage.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/UserAvatar.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/UserAvatar.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/UserInfo.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/UserInfo.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/views/user/UserManage.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/user/UserManage.vue" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -60,8 +201,8 @@
         <option value="TypeScript File" />
         <option value="tsconfig.json" />
         <option value="SCSS File" />
-        <option value="Vue Composition API Component" />
         <option value="JavaScript File" />
+        <option value="Vue Composition API Component" />
       </list>
     </option>
   </component>
@@ -106,12 +247,14 @@
     &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
     &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;javascript.nodejs.core.library.configured.version&quot;: &quot;22.14.0&quot;,
-    &quot;javascript.nodejs.core.library.typings.version&quot;: &quot;22.14.1&quot;,
+    &quot;javascript.nodejs.core.library.configured.version&quot;: &quot;24.12.0&quot;,
+    &quot;javascript.nodejs.core.library.typings.version&quot;: &quot;&quot;,
     &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
     &quot;js.last.introduce.type&quot;: &quot;LET&quot;,
-    &quot;last_opened_file_path&quot;: &quot;D:/Front-blog/public/static/editor.md&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;D:/作业/求职项目/博客/blog-deploy/Front-blog/src/assets/iconfont&quot;,
     &quot;list.type.of.created.stylesheet&quot;: &quot;SCSS&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
@@ -121,8 +264,9 @@
     &quot;npm.build.executor&quot;: &quot;Run&quot;,
     &quot;npm.dev.executor&quot;: &quot;Run&quot;,
     &quot;npm.preview.executor&quot;: &quot;Run&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;,
-    &quot;ts.external.directory.path&quot;: &quot;D:\\software\\WebStorm 2\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.keymap&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;D:\\software\\jetbrainstool\\WebStorm\\plugins\\javascript-plugin\\jsLanguageServicesImpl\\external&quot;,
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   },
   &quot;keyToStringList&quot;: {
@@ -136,11 +280,11 @@
 }</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="D:\作业\求职项目\博客\blog-deploy\Front-blog\src\assets\iconfont" />
+      <recent name="D:\blog-deploy\Front-blog\src\assets" />
+      <recent name="D:\Front-blog\src\assets" />
       <recent name="D:\Front-blog\public\static\editor.md" />
       <recent name="D:\Front-blog\public\static\editor.md\lib" />
-      <recent name="D:\Front-blog\public\static" />
-      <recent name="D:\作业\大三上册\网站技术架构\Front-blog - 副本\src\assets" />
-      <recent name="D:\作业\大二下册\Web开发技术\My-blog\Front-blog\src\assets" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="D:\Front-blog\public\image" />
@@ -192,7 +336,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-c7e53b3be11b-JavaScript-WS-253.28294.332" />
+        <option value="bundled-js-predefined-d6986cc7102b-9b0f141eb926-JavaScript-WS-253.29346.242" />
       </set>
     </attachedChunks>
   </component>
@@ -486,7 +630,50 @@
       <workItem from="1765511580362" duration="4768000" />
       <workItem from="1765519607945" duration="8661000" />
       <workItem from="1765545690431" duration="781000" />
-      <workItem from="1765598131487" duration="15803000" />
+      <workItem from="1765598131487" duration="16548000" />
+      <workItem from="1765795116289" duration="2161000" />
+      <workItem from="1765931366734" duration="1150000" />
+      <workItem from="1765958835147" duration="609000" />
+      <workItem from="1766042678504" duration="157000" />
+      <workItem from="1766067482396" duration="2311000" />
+      <workItem from="1766130257917" duration="7000" />
+      <workItem from="1766156953629" duration="895000" />
+      <workItem from="1766209199272" duration="333000" />
+      <workItem from="1767174006379" duration="4018000" />
+      <workItem from="1767242527711" duration="14929000" />
+      <workItem from="1767345756933" duration="1518000" />
+      <workItem from="1767357778407" duration="5969000" />
+      <workItem from="1767502331931" duration="10000" />
+      <workItem from="1767774585305" duration="5723000" />
+      <workItem from="1767836313490" duration="131000" />
+      <workItem from="1767929877947" duration="967000" />
+      <workItem from="1767931105880" duration="4743000" />
+      <workItem from="1767943342050" duration="574000" />
+      <workItem from="1767944803159" duration="4635000" />
+      <workItem from="1767973095703" duration="284000" />
+      <workItem from="1768114244108" duration="266000" />
+      <workItem from="1768114529022" duration="106000" />
+      <workItem from="1768114644316" duration="823000" />
+      <workItem from="1768115484596" duration="95000" />
+      <workItem from="1768181923558" duration="1125000" />
+      <workItem from="1768203143237" duration="1764000" />
+      <workItem from="1768222613126" duration="88000" />
+      <workItem from="1768222712148" duration="128000" />
+      <workItem from="1768222851550" duration="54000" />
+      <workItem from="1768222915650" duration="13000" />
+      <workItem from="1768222936053" duration="1549000" />
+      <workItem from="1768307868189" duration="110000" />
+      <workItem from="1768307989998" duration="4884000" />
+      <workItem from="1768383493871" duration="1440000" />
+      <workItem from="1768469104237" duration="21458000" />
+      <workItem from="1768543507688" duration="16293000" />
+      <workItem from="1768625794427" duration="28578000" />
+      <workItem from="1768801634788" duration="23905000" />
+      <workItem from="1768829061499" duration="8000" />
+      <workItem from="1768886832580" duration="24080000" />
+      <workItem from="1768969015383" duration="8896000" />
+      <workItem from="1768990064117" duration="12224000" />
+      <workItem from="1769058006770" duration="3840000" />
     </task>
     <task id="LOCAL-00001" summary="集成了md-editor-v3编辑器">
       <option name="closed" value="true" />
@@ -504,7 +691,15 @@
       <option name="project" value="LOCAL" />
       <updated>1765528289784</updated>
     </task>
-    <option name="localTasksCounter" value="3" />
+    <task id="LOCAL-00003" summary="实现了文章目录和文章分页数据的pinia全局存储和访问">
+      <option name="closed" value="true" />
+      <created>1765618425548</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1765618425548</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -517,6 +712,7 @@
   <component name="VcsManagerConfiguration">
     <MESSAGE value="集成了md-editor-v3编辑器" />
     <MESSAGE value="修改了编辑器，集成了md-editor-v3编辑器" />
-    <option name="LAST_COMMIT_MESSAGE" value="修改了编辑器，集成了md-editor-v3编辑器" />
+    <MESSAGE value="实现了文章目录和文章分页数据的pinia全局存储和访问" />
+    <option name="LAST_COMMIT_MESSAGE" value="实现了文章目录和文章分页数据的pinia全局存储和访问" />
   </component>
 </project>

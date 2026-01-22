@@ -198,7 +198,6 @@ const goToArticle = (articleId) => {
 
 <template>
   <div class="app-wrapper">
-    <!-- 头部（关键修复：移除el-header默认样式冲突） -->
     <header class="page-header">
       <div class="header-inner">
         <el-card class="banner-card">
@@ -263,5 +262,5 @@ const goToArticle = (articleId) => {
 </template>
 
 <style lang="scss" scoped>
-@import "index.scss";
+@use "index.scss";
 </style>

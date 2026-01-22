@@ -9,7 +9,7 @@ import {
   EditPen,
   SwitchButton,
   CaretBottom, ChatLineRound,
-  Coin, Histogram, Grid, ChatLineSquare, Link, PictureFilled, Postcard
+  Coin, Histogram, Grid, ChatLineSquare, Link, PictureFilled, Postcard, HelpFilled
 } from '@element-plus/icons-vue'
 import fsy from '@/assets/fsy.png'
 import {userInfoServices} from '@/api/user.js'
@@ -222,6 +222,20 @@ watch(
           <el-menu-item index="/article/add">
             <el-icon><Crop/></el-icon>
             <span>发布文章</span>
+          </el-menu-item>
+        </el-sub-menu>
+        <el-sub-menu index="4">
+          <template #title>
+            <el-icon><UserFilled/></el-icon>
+            <span>标签管理</span>
+          </template>
+        <el-menu-item index="/tag/manage">
+          <el-icon><Grid /></el-icon>
+            <span>标签列表</span>
+        </el-menu-item>
+          <el-menu-item index="/tag/tagArticleManage">
+            <el-icon><HelpFilled /></el-icon>
+            <span>文章标签关联表</span>
           </el-menu-item>
         </el-sub-menu>
         <el-menu-item index="/user/manage">

@@ -28,3 +28,7 @@ export const commentList=(articleId)=>{
 export const commentCountService=()=>{
     return request.get(`/comment/alllist`)
 }
+
+export const commentLikeService=(id)=>{
+    return request.post(`/comment/like/${id}`)
+}

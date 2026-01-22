@@ -119,20 +119,22 @@ const error = ref('');
 // 音频元素引用
 const audioPlayer = ref(null);
 
-// 动态样式计算
+// 动态样式计算 - 优化颜色透明度和混合模式
 const headerStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    backgroundColor: isLight ? '#f5f5f7' : '#282828',
-    borderBottom: `1px solid ${isLight ? '#e0e0e0' : '#333'}`
+    backgroundColor: isLight ? 'rgba(245, 245, 247, 0.85)' : 'rgba(40, 40, 40, 0.85)',
+    borderBottom: `1px solid ${isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'}`,
+    backdropFilter: 'blur(20px)'
   };
 });
 
 const sidebarStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    backgroundColor: isLight ? '#f8f9fa' : '#1e1e1e',
-    color: isLight ? '#333' : '#ddd'
+    backgroundColor: isLight ? 'rgba(248, 249, 250, 0.8)' : 'rgba(30, 30, 30, 0.8)',
+    color: isLight ? '#333' : '#eee',
+    borderRight: `1px solid ${isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'}`
   };
 });
 
@@ -147,38 +149,40 @@ const contentStyle = computed(() => {
 const footerStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    backgroundColor: isLight ? '#f5f5f7' : '#282828',
-    borderTop: `1px solid ${isLight ? '#e0e0e0' : '#333'}`
+    backgroundColor: isLight ? 'rgba(255, 255, 255, 0.9)' : 'rgba(35, 35, 35, 0.9)',
+    borderTop: `1px solid ${isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'}`,
+    backdropFilter: 'blur(20px)',
+    boxShadow: isLight ? '0 -4px 20px rgba(0,0,0,0.05)' : '0 -4px 20px rgba(0,0,0,0.2)'
   };
 });
 
 const textStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    color: isLight ? '#000' : '#fff'
+    color: isLight ? '#2c3e50' : '#f0f0f0'
   };
 });
 
 const secondaryTextStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    color: isLight ? '#666' : '#aaa'
+    color: isLight ? '#7f8c8d' : '#999'
   };
 });
 
 const inputStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    backgroundColor: isLight ? '#e9ecef' : '#333',
+    backgroundColor: isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.1)',
     color: isLight ? '#000' : '#fff',
-    border: `1px solid ${isLight ? '#ddd' : 'transparent'}`
+    border: `1px solid ${isLight ? 'transparent' : 'transparent'}`
   };
 });
 
 const categoryItemStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    color: isLight ? '#333' : '#ddd',
+    color: isLight ? '#555' : '#ccc',
     backgroundColor: 'transparent'
   };
 });
@@ -186,22 +190,22 @@ const categoryItemStyle = computed(() => {
 const songItemStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    borderBottom: `1px solid ${isLight ? '#f0f0f0' : '#282828'}`
+    borderBottom: `1px solid ${isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)'}`
   };
 });
 
 const controlBtnStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    color: isLight ? '#666' : '#aaa'
+    color: isLight ? '#444' : '#ccc'
   };
 });
 
 const cardStyle = computed(() => {
   const isLight = colorUtils.isLightColor(currentBgColor.value);
   return {
-    backgroundColor: isLight ? 'rgba(255, 255, 255, 0.8)' : 'rgba(30, 30, 30, 0.8)',
-    boxShadow: isLight ? '0 2px 8px rgba(0, 0, 0, 0.05)' : '0 2px 8px rgba(0, 0, 0, 0.3)'
+    backgroundColor: isLight ? '#ffffff' : '#2a2a2a',
+    boxShadow: isLight ? '0 4px 12px rgba(0, 0, 0, 0.04)' : '0 4px 12px rgba(0, 0, 0, 0.2)'
   };
 });
 
@@ -209,10 +213,11 @@ const cardStyle = computed(() => {
 const activeLyricStyle = computed(() => {
   return {
     color: '#1db954',  // 网易云绿色作为高亮主色
-    fontWeight: 'bold',
-    transform: 'scale(1.08)',  // 轻微放大
-    textShadow: '0 0 8px rgba(29, 185, 84, 0.3)',  // 添加发光效果
-    transition: 'all 0.3s ease'  // 平滑过渡动画
+    fontWeight: '700',
+    fontSize: '1.2rem',
+    transform: 'scale(1.05)',  // 轻微放大
+    textShadow: '0 4px 12px rgba(29, 185, 84, 0.4)',  // 添加发光效果
+    transition: 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)'  // 平滑过渡动画
   };
 });
 
@@ -552,7 +557,7 @@ function updateLyricsPosition() {
 
     // 计算滚动偏移量，使当前歌词居中
     if (currentIndex !== -1) {
-      const lineHeight = 36; // 每行歌词的高度
+      const lineHeight = 44; // 每行歌词的高度 (根据CSS调整)
       const containerHeight = 400; // 歌词容器高度
       const centerOffset = containerHeight / 2 - lineHeight / 2;
 
@@ -649,469 +654,566 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="music-player" :style="{'background-color': currentBgColor}">
-    <!-- 苹果风格标题栏 -->
-    <div class="apple-titlebar">
-      <div class="traffic-lights">
-        <div class="light red"></div>
-        <div class="light yellow"></div>
-        <div class="light green"></div>
-      </div>
-      <div class="window-title">网易云音乐播放器</div>
-      <div class="bg-controls">
-        <button
-            v-for="(color, index) in bgColors"
-            :key="index"
-            :style="{'background-color': color}"
-            @click="changeBgColor(index)"
-            class="color-btn"
-            :class="{ 'active': currentBgIndex === index }"
-            :title="colorNames[index]"
-        ></button>
-      </div>
-    </div>
-
-    <!-- 播放器头部 -->
-    <div class="player-header" :style="headerStyle">
-      <div class="search-box">
-        <input
-            v-model="searchQuery"
-            @keyup.enter="searchMusic"
-            type="text"
-            placeholder="搜索歌曲、歌手或专辑..."
-            class="search-input"
-            :style="inputStyle"
-        >
-        <button @click="searchMusic" class="search-btn">
-          <i class="fas fa-search"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- 内容区域 -->
-    <div class="player-content">
-      <!-- 左侧边栏：歌单分类 -->
-      <div class="sidebar" :style="sidebarStyle">
-        <h3 :style="textStyle">歌单分类</h3>
-
-        <div v-if="loadingCategories" class="category-loading">
-          <div class="small-spinner"></div>
+  <div class="music-player-wrapper">
+    <div class="music-player" :style="{'background-color': currentBgColor}">
+      <!-- 苹果风格标题栏 -->
+      <div class="apple-titlebar">
+        <div class="traffic-lights">
+          <div class="light red"></div>
+          <div class="light yellow"></div>
+          <div class="light green"></div>
         </div>
-
-        <ul v-else class="category-list">
-          <li
-              v-for="category in displayedCategories"
-              :key="category.id || category.name"
-              :class="{ active: activeCategory === category.name }"
-              @click="loadPlaylistsByCategory(category.name)"
-              :style="categoryItemStyle"
-          >
-            {{ category.name }}
-          </li>
-        </ul>
-
-        <div class="sidebar-section">
-          <h3 :style="textStyle">音乐推荐</h3>
-          <ul class="quick-links">
-            <li
-                :class="{ active: activeCategory === 'hot' }"
-                @click="switchToHotSongs"
-                :style="categoryItemStyle"
-            >
-              热门歌曲
-            </li>
-            <li
-                :class="{ active: activeCategory === 'new' }"
-                @click="switchToNewSongs"
-                :style="categoryItemStyle"
-            >
-              最新歌曲
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- 主内容区：始终显示的容器 -->
-      <div class="main-content" :style="contentStyle">
-        <!-- 切换视图的按钮 - 始终显示 -->
-        <div class="view-toggle">
+        <div class="window-title">Music</div>
+        <div class="bg-controls">
           <button
-              @click="showLyrics = false"
-              :class="{ 'active': !showLyrics }"
-              class="view-btn"
-          >
-            歌曲列表
-          </button>
-          <button
-              @click="showLyrics = true"
-              :class="{ 'active': showLyrics }"
-              class="view-btn"
-          >
-            歌词
-          </button>
+              v-for="(color, index) in bgColors"
+              :key="index"
+              :style="{'background-color': color}"
+              @click="changeBgColor(index)"
+              class="color-btn"
+              :class="{ 'active': currentBgIndex === index }"
+              :title="colorNames[index]"
+          ></button>
         </div>
+      </div>
 
-        <!-- 歌曲列表视图 - 始终保持容器存在 -->
-        <div v-if="!showLyrics" class="content-view">
-          <div v-if="loading" class="loading">
-            <div class="small-spinner"></div>
-            <p :style="textStyle">加载中...</p>
-          </div>
+      <!-- 播放器头部 -->
+      <div class="player-header" :style="headerStyle">
+        <div class="logo-area" :style="textStyle">
+          <i class="fas fa-headphones-alt"></i>
+          <span>CloudMusic</span>
+        </div>
+        <div class="search-box">
+          <i class="fas fa-search search-icon" :style="{color: textStyle.color}"></i>
+          <input
+              v-model="searchQuery"
+              @keyup.enter="searchMusic"
+              type="text"
+              placeholder="Search music..."
+              class="search-input"
+              :style="inputStyle"
+          >
+        </div>
+      </div>
 
-          <div v-else-if="error" class="error-message">
-            <i class="fas fa-exclamation-triangle"></i>
-            <p :style="textStyle">{{ error }}</p>
-            <button @click="retryLoad" class="retry-btn">重试</button>
-          </div>
+      <!-- 内容区域 -->
+      <div class="player-content">
+        <!-- 左侧边栏：歌单分类 -->
+        <div class="sidebar" :style="sidebarStyle">
+          <div class="sidebar-scroll">
+            <h3 :style="secondaryTextStyle" class="sidebar-title">发现音乐</h3>
 
-          <!-- 歌单列表视图 -->
-          <div v-else-if="showPlaylists && playlists.length > 0" class="playlist-grid">
-            <div
-                v-for="playlist in playlists"
-                :key="playlist.id"
-                class="playlist-card"
-                @click="loadSongsFromPlaylist(playlist.id)"
-                :style="cardStyle"
-            >
-              <div class="playlist-image-container">
-                <img :src="playlist.coverImgUrl" alt="歌单封面" class="playlist-image">
-                <div class="playlist-song-count">
-                  <i class="fas fa-music"></i> {{ playlist.trackCount }}首
-                </div>
-              </div>
-              <h3 class="playlist-name" :style="textStyle">{{ playlist.name }}</h3>
-              <p class="playlist-creator" :style="secondaryTextStyle">
-                <i class="fas fa-user"></i> {{ playlist.creator.nickname }}
-              </p>
-            </div>
-          </div>
-
-          <!-- 歌曲列表视图 -->
-          <div v-else-if="songs.length > 0" class="song-list-container">
-            <div class="list-header">
-              <h3 :style="textStyle" v-if="currentPlaylistName">{{ currentPlaylistName }}</h3>
-              <h3 :style="textStyle" v-else>{{ activeCategory === 'hot' ? '热门歌曲' : '最新歌曲' }}</h3>
-              <button
-                  @click="showPlaylists = true"
-                  class="back-to-playlists"
-                  v-if="currentPlaylistId"
+            <ul class="quick-links">
+              <li
+                  :class="{ active: activeCategory === 'hot' }"
+                  @click="switchToHotSongs"
+                  :style="categoryItemStyle"
               >
-                <i class="fas fa-arrow-left"></i> 返回歌单列表
+                <i class="fas fa-fire-alt"></i> 热门推荐
+              </li>
+              <li
+                  :class="{ active: activeCategory === 'new' }"
+                  @click="switchToNewSongs"
+                  :style="categoryItemStyle"
+              >
+                <i class="fas fa-clock"></i> 最新单曲
+              </li>
+            </ul>
+
+            <h3 :style="secondaryTextStyle" class="sidebar-title mt-4">歌单分类</h3>
+            <div v-if="loadingCategories" class="category-loading">
+              <div class="skeleton-line w-3/4 mb-2"></div>
+              <div class="skeleton-line w-1/2"></div>
+            </div>
+            <ul v-else class="category-list">
+              <li
+                  v-for="category in displayedCategories"
+                  :key="category.id || category.name"
+                  :class="{ active: activeCategory === category.name }"
+                  @click="loadPlaylistsByCategory(category.name)"
+                  :style="categoryItemStyle"
+              >
+                <span class="category-name">{{ category.name }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 主内容区：始终显示的容器 -->
+        <div class="main-content" :style="contentStyle">
+          <!-- 切换视图的按钮 - 始终显示 -->
+          <div class="view-toggle-wrapper">
+            <div class="view-toggle" :style="{backgroundColor: colorUtils.isLightColor(currentBgColor) ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.1)'}">
+              <button
+                  @click="showLyrics = false"
+                  :class="{ 'active': !showLyrics }"
+                  class="view-btn"
+              >
+                <i class="fas fa-list"></i> 列表
+              </button>
+              <button
+                  @click="showLyrics = true"
+                  :class="{ 'active': showLyrics }"
+                  class="view-btn"
+              >
+                <i class="fas fa-music"></i> 歌词
               </button>
             </div>
+          </div>
 
-            <ul class="song-list">
-              <li
-                  v-for="(song, index) in songs"
-                  :key="song.id"
-                  @click="playSong(index)"
-                  class="song-item"
-                  :class="{ playing: currentSongIndex === index }"
-                  :style="songItemStyle"
+          <!-- 歌曲列表视图 - 始终保持容器存在 -->
+          <div v-if="!showLyrics" class="content-view fade-in">
+            <div v-if="loading" class="loading-state">
+              <div class="spinner"></div>
+              <p :style="secondaryTextStyle">正在加载精彩内容...</p>
+            </div>
+
+            <div v-else-if="error" class="error-state">
+              <div class="error-icon">
+                <i class="fas fa-wifi"></i>
+              </div>
+              <p :style="textStyle">{{ error }}</p>
+              <button @click="retryLoad" class="retry-btn">重新加载</button>
+            </div>
+
+            <!-- 歌单列表视图 -->
+            <div v-else-if="showPlaylists && playlists.length > 0" class="playlist-grid">
+              <div
+                  v-for="playlist in playlists"
+                  :key="playlist.id"
+                  class="playlist-card"
+                  @click="loadSongsFromPlaylist(playlist.id)"
+                  :style="cardStyle"
               >
-                <div class="song-number" :style="secondaryTextStyle">
-                  <span v-if="currentSongIndex !== index">{{ index + 1 }}</span>
-                  <i v-else-if="isPlaying" class="fas fa-pause"></i>
-                  <i v-else class="fas fa-play"></i>
+                <div class="playlist-image-container">
+                  <img :src="playlist.coverImgUrl" alt="歌单封面" class="playlist-image">
+                  <div class="playlist-overlay">
+                    <button class="play-icon-btn"><i class="fas fa-play"></i></button>
+                  </div>
+                  <div class="playlist-song-count">
+                    <i class="fas fa-headphones"></i> {{ playlist.trackCount }}
+                  </div>
                 </div>
+                <div class="playlist-info">
+                  <h3 class="playlist-name" :style="textStyle" :title="playlist.name">{{ playlist.name }}</h3>
+                  <p class="playlist-creator" :style="secondaryTextStyle">
+                    {{ playlist.creator.nickname }}
+                  </p>
+                </div>
+              </div>
+            </div>
 
-                <div class="song-info">
-                  <img :src="song.al.picUrl" alt="专辑封面" class="album-cover">
-                  <div class="song-details">
-                    <h4 class="song-title" :style="textStyle">{{ song.name }}</h4>
-                    <p class="song-artist" :style="secondaryTextStyle">
-                      {{ song.ar.map(artist => artist.name).join(', ') }}
-                      <span class="album-name"> - {{ song.al.name }}</span>
+            <!-- 歌曲列表视图 -->
+            <div v-else-if="songs.length > 0" class="song-list-container">
+              <div class="list-header-bar">
+                <div class="header-left">
+                  <button
+                      @click="showPlaylists = true"
+                      class="back-btn"
+                      v-if="currentPlaylistId"
+                      :style="textStyle"
+                  >
+                    <i class="fas fa-arrow-left"></i>
+                  </button>
+                  <div class="header-title-group">
+                    <h2 :style="textStyle" class="main-title">
+                      {{ currentPlaylistName || (activeCategory === 'hot' ? '热门歌曲' : '最新歌曲') }}
+                    </h2>
+                    <span :style="secondaryTextStyle" class="sub-title">{{ songs.length }} 首歌曲</span>
+                  </div>
+                </div>
+                <button class="play-all-btn">
+                  <i class="fas fa-play"></i> 播放全部
+                </button>
+              </div>
+
+              <div class="song-table-header" :style="{borderBottom: songItemStyle.borderBottom}">
+                <span class="col-index">#</span>
+                <span class="col-title">标题</span>
+                <span class="col-artist">歌手</span>
+                <span class="col-album">专辑</span>
+                <span class="col-time">时长</span>
+              </div>
+
+              <ul class="song-list">
+                <li
+                    v-for="(song, index) in songs"
+                    :key="song.id"
+                    @click="playSong(index)"
+                    class="song-item"
+                    :class="{ playing: currentSongIndex === index }"
+                    :style="songItemStyle"
+                >
+                  <div class="song-number" :style="secondaryTextStyle">
+                    <span v-if="currentSongIndex !== index">{{ String(index + 1).padStart(2, '0') }}</span>
+                    <div v-else class="playing-indicator">
+                      <span class="bar"></span>
+                      <span class="bar"></span>
+                      <span class="bar"></span>
+                    </div>
+                  </div>
+
+                  <div class="song-info-main">
+                    <img :src="song.al.picUrl" alt="专辑封面" class="song-small-cover">
+                    <span class="song-title-text" :style="textStyle">{{ song.name }}</span>
+                    <span v-if="song.alia && song.alia.length" class="song-alias" :style="secondaryTextStyle">
+                      ({{ song.alia[0] }})
+                    </span>
+                  </div>
+
+                  <div class="song-artist-col" :style="secondaryTextStyle">
+                    {{ song.ar.map(artist => artist.name).join(' / ') }}
+                  </div>
+
+                  <div class="song-album-col" :style="secondaryTextStyle">
+                    {{ song.al.name }}
+                  </div>
+
+                  <div class="song-duration" :style="secondaryTextStyle">
+                    {{ formatTime(song.dt) }}
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div v-else class="empty-state">
+              <div class="empty-icon-bg">
+                <i class="fas fa-compact-disc"></i>
+              </div>
+              <h3 :style="textStyle">暂无内容</h3>
+              <p :style="secondaryTextStyle">去发现更多好音乐吧</p>
+            </div>
+          </div>
+
+          <!-- 歌词视图 - 始终保持容器存在 -->
+          <div v-if="showLyrics" class="content-view lyrics-view fade-in">
+            <!-- 模糊背景 -->
+            <div class="lyrics-bg-blur" v-if="currentSong" :style="{backgroundImage: `url(${currentSong.al.picUrl})`}"></div>
+            <div class="lyrics-bg-mask" :style="{backgroundColor: currentBgColor, opacity: 0.85}"></div>
+
+            <div class="lyrics-container-inner">
+              <div v-if="!currentSong" class="no-song-selected">
+                <i class="fas fa-headphones" :style="secondaryTextStyle"></i>
+                <p :style="textStyle">选择一首歌曲开始播放</p>
+              </div>
+
+              <div v-else class="lyrics-layout">
+                <div class="lyrics-left-panel">
+                  <div class="rotating-cover" :class="{paused: !isPlaying}">
+                    <img :src="currentSong.al.picUrl" alt="专辑封面">
+                    <div class="cover-center"></div>
+                  </div>
+                  <div class="current-song-details">
+                    <h2 :style="textStyle" class="detail-title">{{ currentSong.name }}</h2>
+                    <p :style="secondaryTextStyle" class="detail-artist">
+                      歌手：{{ currentSong.ar.map(artist => artist.name).join(', ') }}
+                    </p>
+                    <p :style="secondaryTextStyle" class="detail-album">
+                      专辑：{{ currentSong.al.name }}
                     </p>
                   </div>
                 </div>
 
-                <div class="song-duration" :style="secondaryTextStyle">
-                  {{ formatTime(song.dt) }}
+                <div class="lyrics-right-panel">
+                  <div v-if="loadingLyrics" class="lyrics-status">
+                    <div class="spinner"></div>
+                    <p :style="textStyle">歌词加载中...</p>
+                  </div>
+
+                  <div v-else-if="lyricsError || lyrics.length === 0" class="lyrics-status">
+                    <p :style="textStyle">暂无歌词</p>
+                  </div>
+
+                  <div v-else class="lyrics-scroll-mask">
+                    <div class="lyrics-content" :style="{ transform: `translateY(${lyricsOffset}px)` }">
+                      <p
+                          v-for="(line, index) in lyrics"
+                          :key="index"
+                          :class="{ 'active': currentLyricIndex === index }"
+                          :style="[
+                            textStyle,
+                            currentLyricIndex === index ? activeLyricStyle : { opacity: 0.4 }
+                          ]"
+                      >
+                        {{ line.text }}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </li>
-            </ul>
-          </div>
-
-          <div v-else class="empty-state">
-            <i class="fas fa-music" :style="textStyle"></i>
-            <p :style="textStyle">没有找到内容</p>
-            <p :style="secondaryTextStyle" v-if="showPlaylists">尝试选择其他分类</p>
-            <p :style="secondaryTextStyle" v-else>点击歌单返回列表</p>
-          </div>
-        </div>
-
-        <!-- 歌词视图 - 始终保持容器存在 -->
-        <div v-if="showLyrics" class="content-view lyrics-container">
-          <div v-if="!currentSong" class="no-song-selected">
-            <p :style="textStyle">请选择一首歌曲开始播放</p>
-          </div>
-
-          <div v-else>
-            <div class="lyrics-header">
-              <img :src="currentSong.al.picUrl" alt="专辑封面" class="lyrics-album-cover">
-              <div class="lyrics-song-info">
-                <h2 :style="textStyle" class="lyrics-song-title">{{ currentSong.name }}</h2>
-                <p :style="secondaryTextStyle" class="lyrics-song-artist">
-                  {{ currentSong.ar.map(artist => artist.name).join(', ') }}
-                </p>
-              </div>
-            </div>
-
-            <div v-if="loadingLyrics" class="lyrics-loading">
-              <div class="small-spinner"></div>
-              <p :style="textStyle">加载歌词中...</p>
-            </div>
-
-            <div v-else-if="lyricsError" class="lyrics-error" :style="textStyle">
-              <i class="fas fa-exclamation-circle"></i>
-              <p>无法加载歌词</p>
-            </div>
-
-            <div v-else-if="lyrics.length === 0" class="no-lyrics" :style="textStyle">
-              <p>该歌曲暂无歌词</p>
-            </div>
-
-            <div v-else class="lyrics-scroll-container">
-              <div class="lyrics-content" :style="{ transform: `translateY(${lyricsOffset}px)` }">
-                <p
-                    v-for="(line, index) in lyrics"
-                    :key="index"
-                    :class="{ 'active': currentLyricIndex === index }"
-                    :style="[
-                      textStyle,
-                      currentLyricIndex === index ? activeLyricStyle : {}
-                    ]"
-                    v-html="line.text"
-                >
-                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- 底部播放控制栏 -->
-    <div v-if="currentSong" class="player-footer" :style="footerStyle">
-      <div class="now-playing">
-        <img :src="currentSong.al.picUrl" alt="当前播放歌曲封面" class="now-playing-cover">
-        <div class="now-playing-info">
-          <h4 class="now-playing-title" :style="textStyle">{{ currentSong.name }}</h4>
-          <p class="now-playing-artist" :style="secondaryTextStyle">{{ currentSong.ar.map(artist => artist.name).join(', ') }}</p>
+      <!-- 底部播放控制栏 -->
+      <div class="player-footer" :style="footerStyle" :class="{ 'has-song': currentSong }">
+        <div class="now-playing">
+          <template v-if="currentSong">
+            <div class="footer-cover-wrapper">
+              <img :src="currentSong.al.picUrl" alt="封面" class="now-playing-cover">
+              <div class="cover-glow" :style="{backgroundImage: `url(${currentSong.al.picUrl})`}"></div>
+            </div>
+            <div class="now-playing-info">
+              <h4 class="now-playing-title" :style="textStyle">{{ currentSong.name }}</h4>
+              <p class="now-playing-artist" :style="secondaryTextStyle">{{ currentSong.ar.map(artist => artist.name).join(' / ') }}</p>
+            </div>
+            <button class="like-btn" :style="controlBtnStyle">
+              <i class="far fa-heart"></i>
+            </button>
+          </template>
+        </div>
+
+        <div class="play-controls-wrapper">
+          <div class="play-controls">
+            <button @click="toggleShuffle" class="control-btn sm" :class="{ active: shuffleMode }" :style="controlBtnStyle" title="随机播放">
+              <i class="fas fa-random"></i>
+            </button>
+
+            <button @click="playPrevious" class="control-btn" :style="controlBtnStyle" title="上一首">
+              <i class="fas fa-step-backward"></i>
+            </button>
+
+            <button @click="togglePlayPause" class="play-pause-btn">
+              <i v-if="isPlaying" class="fas fa-pause"></i>
+              <i v-else class="fas fa-play" style="margin-left: 2px;"></i>
+            </button>
+
+            <button @click="playNext" class="control-btn" :style="controlBtnStyle" title="下一首">
+              <i class="fas fa-step-forward"></i>
+            </button>
+
+            <button @click="toggleLoop" class="control-btn sm" :class="{ active: loopMode !== 'none' }" :style="controlBtnStyle" title="循环模式">
+              <i :class="loopMode === 'single' ? 'fas fa-redo-alt' : 'fas fa-redo'"></i>
+            </button>
+          </div>
+          <div class="progress-container">
+            <span class="time-label" :style="secondaryTextStyle">{{ formatTime(currentTime) }}</span>
+            <div class="progress-bar-wrapper" @click="seek">
+              <div class="progress-bg"></div>
+              <div class="progress-fill" :style="{ width: `${progress}%` }"></div>
+              <div class="progress-handle" :style="{ left: `${progress}%` }"></div>
+            </div>
+            <span class="time-label" :style="secondaryTextStyle">{{ currentSong ? formatTime(currentSong.dt) : '0:00' }}</span>
+          </div>
+        </div>
+
+        <div class="volume-control">
+          <i class="fas fa-volume-up" :style="secondaryTextStyle"></i>
+          <div class="volume-slider-container">
+            <input
+                type="range"
+                min="0"
+                max="100"
+                v-model="volume"
+                @input="setVolume"
+                class="volume-slider"
+                :style="{backgroundSize: `${volume}% 100%`}"
+            >
+          </div>
         </div>
       </div>
 
-      <div class="play-controls">
-        <button @click="toggleShuffle" class="control-btn shuffle-btn" :class="{ active: shuffleMode }" :style="controlBtnStyle">
-          <i class="fas fa-random"></i>
-        </button>
-
-        <button @click="playPrevious" class="control-btn prev-btn" :style="controlBtnStyle">
-          <i class="fas fa-step-backward"></i>
-        </button>
-
-        <button @click="togglePlayPause" class="control-btn play-pause-btn">
-          <i v-if="isPlaying" class="fas fa-pause"></i>
-          <i v-else class="fas fa-play"></i>
-        </button>
-
-        <button @click="playNext" class="control-btn next-btn" :style="controlBtnStyle">
-          <i class="fas fa-step-forward"></i>
-        </button>
-
-        <button @click="toggleLoop" class="control-btn loop-btn" :class="{ active: loopMode !== 'none' }" :style="controlBtnStyle">
-          <i :class="loopMode === 'single' ? 'fas fa-redo-alt' : 'fas fa-redo'"></i>
-        </button>
-      </div>
-
-      <div class="progress-control">
-        <span class="current-time" :style="secondaryTextStyle">{{ formatTime(currentTime) }}</span>
-        <div class="progress-bar" @click="seek">
-          <div class="progress-fill" :style="{ width: `${progress}%` }"></div>
-          <div class="progress-handle" :style="{ left: `${progress}%` }"></div>
-        </div>
-        <span class="total-time" :style="secondaryTextStyle">{{ currentSong ? formatTime(currentSong.dt) : '0:00' }}</span>
-      </div>
-
-      <div class="volume-control">
-        <i class="fas fa-volume-up" :style="secondaryTextStyle"></i>
-        <input
-            type="range"
-            min="0"
-            max="100"
-            v-model="volume"
-            @input="setVolume"
-            class="volume-slider"
-        >
-      </div>
+      <!-- 音频元素 -->
+      <audio
+          ref="audioPlayer"
+          :src="currentSongUrl"
+          @timeupdate="updateProgress"
+          @ended="handleSongEnd"
+          @error="handleAudioError"
+      ></audio>
     </div>
-
-    <!-- 音频元素 -->
-    <audio
-        ref="audioPlayer"
-        :src="currentSongUrl"
-        @timeupdate="updateProgress"
-        @ended="handleSongEnd"
-        @error="handleAudioError"
-    ></audio>
   </div>
 </template>
 
-
-
 <style scoped lang="scss">
-/* 苹果风格标题栏 */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* 全局重置 */
+* {
+  box-sizing: border-box;
+}
+
+/* 基础样式 */
+.music-player-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  background-image: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.music-player {
+  width: 100%;
+  max-width: 1280px;
+  height: 80vh;
+  min-height: 600px;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: background-color 0.4s ease;
+}
+
+/* 标题栏 */
 .apple-titlebar {
-  height: 32px;
-  background-color: #f5f5f7;
+  height: 38px;
+  background-color: transparent;
   display: flex;
   align-items: center;
-  padding: 0 16px;
-  border-bottom: 1px solid #e0e0e0;
+  padding: 0 20px;
+  z-index: 100;
+  position: relative;
 }
 
 .traffic-lights {
   display: flex;
   gap: 8px;
-  margin-right: 16px;
+  margin-right: 20px;
 }
 
 .light {
   width: 12px;
   height: 12px;
   border-radius: 50%;
+  transition: transform 0.2s ease;
 }
 
-.light.red {
-  background-color: #ff5f58;
-}
-
-.light.yellow {
-  background-color: #ffbd2e;
-}
-
-.light.green {
-  background-color: #14c38e;
-}
+.light:hover { transform: scale(1.1); }
+.light.red { background-color: #ff5f58; box-shadow: 0 0 0 0.5px #e0443e; }
+.light.yellow { background-color: #ffbd2e; box-shadow: 0 0 0 0.5px #dea123; }
+.light.green { background-color: #28c940; box-shadow: 0 0 0 0.5px #1aab29; }
 
 .window-title {
-  font-size: 13px;
-  color: #333;
+  font-size: 12px;
+  font-weight: 500;
+  color: inherit;
+  opacity: 0.6;
   flex: 1;
   text-align: center;
+  letter-spacing: 0.5px;
 }
 
 .bg-controls {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .color-btn {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  border: 2px solid transparent;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.1);
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .color-btn:hover {
-  transform: scale(1.1);
+  transform: scale(1.2);
 }
 
 .color-btn.active {
-  border-color: #1db954;
-  box-shadow: 0 0 0 1px rgba(29, 185, 84, 0.3);
+  transform: scale(1.1);
+  box-shadow: 0 0 0 2px #1db954;
 }
 
-/* 基础样式 */
-.music-player {
-  font-family: 'Helvetica Neue', Arial, sans-serif;
-  max-width: 1200px;
-  margin: 70px auto;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  transition: background-color 0.3s ease;
-}
-
-/* 头部样式 */
+/* 播放器头部 */
 .player-header {
-  background: linear-gradient(60deg, rgb(228, 165, 222) 0%, rgb(190, 95, 213) 100%);
-  padding: 16px 24px;
+  height: 64px;
+  padding: 0 32px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   transition: all 0.3s ease;
+  z-index: 50;
+}
+
+.logo-area {
+  font-size: 1.2rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-area i {
+  color: #1db954;
+  font-size: 1.4rem;
 }
 
 .search-box {
-  display: flex;
-  align-items: center;
+  position: relative;
+  width: 300px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  opacity: 0.5;
+  transition: opacity 0.3s;
 }
 
 .search-input {
-  border-radius: 20px;
-  padding: 8px 16px;
-  font-size: 0.9rem;
-  width: 280px;
+  width: 100%;
+  height: 36px;
+  border-radius: 18px;
+  padding: 0 16px 0 40px;
+  font-size: 14px;
   outline: none;
   transition: all 0.3s ease;
-}
-
-.search-input::placeholder {
-  color: #aaa;
+  font-family: inherit;
 }
 
 .search-input:focus {
-  width: 320px;
+  box-shadow: 0 0 0 2px rgba(29, 185, 84, 0.3);
 }
 
-.search-btn {
-  background-color: #1db954;
-  border: none;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  margin-left: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+.search-input:focus + .search-icon {
+  opacity: 1;
 }
 
-.search-btn:hover {
-  background-color: #1ed760;
-}
-
-/* 内容区域样式 */
+/* 内容区域 */
 .player-content {
+  flex: 1;
   display: flex;
-  height: 500px;
+  overflow: hidden;
+  position: relative;
 }
 
-/* 侧边栏样式 */
+/* 侧边栏 */
 .sidebar {
-  width: 240px;
-  overflow-y: auto;
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
   transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
 }
 
-.sidebar-section {
-  padding: 20px 0;
-  border-top: 1px solid #e0e0e0;
+.sidebar-scroll {
+  padding: 24px 16px;
+  overflow-y: auto;
+  height: 100%;
 }
 
-.sidebar h3 {
-  padding: 0 20px 12px;
-  margin: 0 0 12px 0;
-  font-size: 0.9rem;
+.sidebar-title {
+  font-size: 12px;
+  font-weight: 600;
   text-transform: uppercase;
-  border-bottom: 1px solid #e0e0e0;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  padding-left: 12px;
+  opacity: 0.7;
 }
+
+.mt-4 { margin-top: 24px; }
 
 .category-list, .quick-links {
   list-style: none;
@@ -1120,174 +1222,284 @@ onMounted(() => {
 }
 
 .category-list li, .quick-links li {
-  padding: 12px 20px;
+  padding: 10px 16px;
+  margin-bottom: 4px;
+  border-radius: 8px;
   cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
   transition: all 0.2s ease;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .category-list li:hover, .quick-links li:hover {
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: rgba(0, 0, 0, 0.04);
 }
 
 .category-list li.active, .quick-links li.active {
-  color: #1db954;
-  border-left: 3px solid #1db954;
+  background-color: rgba(29, 185, 84, 0.2);
+  color: #000000 !important;
+  box-shadow: 0 4px 12px rgba(29, 185, 84, 0.3);
 }
 
-/* 主内容区样式 */
+/* 骨架屏效果 */
+.skeleton-line {
+  height: 16px;
+  background: rgba(0,0,0,0.06);
+  border-radius: 4px;
+}
+
+/* 主内容区 */
 .main-content {
   flex: 1;
-  padding: 20px;
-  overflow-y: hidden;
-  transition: all 0.3s ease;
-}
-
-.list-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #e0e0e0;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  transition: background-color 0.3s ease;
 }
 
-.list-header h3 {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.back-to-playlists {
-  background-color: #1db954;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 6px 12px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  transition: background-color 0.2s ease;
-}
-
-.back-to-playlists i {
-  margin-right: 6px;
-}
-
-.back-to-playlists:hover {
-  background-color: #1ed760;
-}
-
-/* 视图切换按钮 */
-.view-toggle {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-  position: sticky;
-  top: 0;
+.view-toggle-wrapper {
+  padding: 16px 32px 0;
   z-index: 10;
-  background-color: inherit;
-  padding-top: 5px;
-  padding-bottom: 5px;
+}
+
+.view-toggle {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 10px;
 }
 
 .view-btn {
-  padding: 6px 16px;
+  padding: 6px 20px;
   border: none;
-  border-radius: 4px;
-  background-color: rgba(0, 0, 0, 0.05);
+  border-radius: 8px;
+  background: transparent;
   cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: inherit;
+  opacity: 0.7;
   transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .view-btn.active {
-  background-color: #1db954;
-  color: white;
+  background-color: white;
+  color: #1db954;
+  opacity: 1;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
-/* 内容视图容器 - 确保始终显示 */
 .content-view {
-  height: calc(100% - 50px);
+  flex: 1;
   overflow-y: auto;
+  padding: 24px 32px 100px; /* 底部留白给播放条 */
 }
 
-/* 歌单网格样式 */
+.fade-in {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 歌单网格 */
 .playlist-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
-  margin-top: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 24px;
 }
 
 .playlist-card {
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .playlist-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+  transform: translateY(-8px);
 }
 
 .playlist-image-container {
   position: relative;
+  width: 100%;
+  padding-bottom: 100%; /* 1:1 Aspect Ratio */
+  overflow: hidden;
 }
 
 .playlist-image {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  aspect-ratio: 1/1;
+  height: 100%;
   object-fit: cover;
-  display: block;
+  transition: transform 0.5s ease;
+}
+
+.playlist-card:hover .playlist-image {
+  transform: scale(1.08);
+}
+
+.playlist-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.2);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.playlist-card:hover .playlist-overlay {
+  opacity: 1;
+}
+
+.play-icon-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background-color: #1db954;
+  border: none;
+  color: white;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.8);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.playlist-card:hover .play-icon-btn {
+  transform: scale(1);
 }
 
 .playlist-song-count {
   position: absolute;
-  bottom: 8px;
+  top: 8px;
   right: 8px;
   background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
   color: white;
-  font-size: 0.75rem;
-  padding: 2px 8px;
+  font-size: 11px;
+  padding: 4px 8px;
   border-radius: 12px;
-  display: flex;
-  align-items: center;
+  font-weight: 500;
 }
 
-.playlist-song-count i {
-  margin-right: 4px;
-  font-size: 0.65rem;
+.playlist-info {
+  padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .playlist-name {
-  font-size: 0.95rem;
-  margin: 12px 10px 6px;
-  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .playlist-creator {
-  font-size: 0.75rem;
-  margin: 0 10px 12px;
+  margin: auto 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+/* 歌曲列表 */
+.list-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+
+.header-left {
   display: flex;
   align-items: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 16px;
 }
 
-.playlist-creator i {
-  margin-right: 4px;
-  font-size: 0.65rem;
+.back-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.1);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
 }
 
-/* 歌曲列表样式 */
-.song-list-container {
-  margin-top: 20px;
+.back-btn:hover {
+  background: rgba(0,0,0,0.05);
+}
+
+.main-title {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.sub-title {
+  font-size: 0.9rem;
+  margin-top: 4px;
+  display: block;
+}
+
+.play-all-btn {
+  background-color: #1db954;
+  color: white;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.2s, background-color 0.2s;
+  box-shadow: 0 4px 12px rgba(29, 185, 84, 0.4);
+}
+
+.play-all-btn:hover {
+  background-color: #1ed760;
+  transform: scale(1.03);
+}
+
+.song-table-header {
+  display: flex;
+  padding: 0 16px 12px;
+  font-size: 12px;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .song-list {
@@ -1300,417 +1512,460 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .song-item:hover {
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: rgba(0, 0, 0, 0.04) !important;
 }
 
 .song-item.playing {
-  background-color: rgba(29, 185, 84, 0.1);
+  background-color: rgba(29, 185, 84, 0.1) !important;
 }
 
-.song-number {
-  width: 30px;
-  text-align: center;
-  font-size: 0.9rem;
+/* 表格列宽控制 */
+.col-index, .song-number { width: 40px; text-align: center; color: #999; }
+.col-title, .song-info-main { flex: 4; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.col-artist, .song-artist-col { flex: 2; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col-album, .song-album-col { flex: 2; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: none; }
+.col-time, .song-duration { width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 900px) {
+  .col-album, .song-album-col { display: block; }
 }
 
-.song-item.playing .song-number {
-  color: #1db954;
-}
-
-.song-info {
+.song-number { font-size: 13px; font-weight: 500; }
+.playing-indicator {
   display: flex;
-  align-items: center;
-  flex: 1;
-  margin-left: 16px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 12px;
 }
 
-.album-cover {
-  width: 50px;
-  height: 50px;
-  object-fit: cover;
+.playing-indicator .bar {
+  width: 3px;
+  background-color: #1db954;
+  animation: equalize 1s infinite alternate;
+}
+.playing-indicator .bar:nth-child(2) { animation-delay: 0.2s; height: 60%; }
+.playing-indicator .bar:nth-child(3) { animation-delay: 0.4s; height: 30%; }
+
+@keyframes equalize {
+  0% { height: 20%; }
+  100% { height: 100%; }
+}
+
+.song-small-cover {
+  width: 40px;
+  height: 40px;
   border-radius: 4px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.song-details {
-  margin-left: 14px;
-  overflow: hidden;
-}
-
-.song-title {
-  margin: 0 0 4px 0;
-  font-size: 1rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.song-artist {
-  margin: 0;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.album-name {
-  opacity: 0.8;
-}
-
-.song-duration {
-  font-size: 0.85rem;
-  padding: 0 10px;
-}
-
-/* 歌词样式 */
-.lyrics-container {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.lyrics-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 30px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-.lyrics-album-cover {
-  width: 100px;
-  height: 100px;
   object-fit: cover;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.lyrics-song-info {
-  margin-left: 20px;
-}
-
-.lyrics-song-title {
-  margin: 0 0 8px 0;
-  font-size: 1.5rem;
-}
-
-.lyrics-song-artist {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.lyrics-scroll-container {
-  flex: 1;
+.song-title-text {
+  font-weight: 500;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-alias {
+  opacity: 0.6;
+  font-size: 0.9em;
+  margin-left: 4px;
+}
+
+.song-item.playing .song-title-text {
+  color: #1db954 !important;
+}
+
+/* 歌词界面 */
+.lyrics-view {
   position: relative;
+  overflow: hidden;
+  padding: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
+  flex-direction: column;
 }
 
-.lyrics-content {
-  transition: transform 0.3s ease;
+.lyrics-bg-blur {
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  width: 120%;
+  height: 120%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(60px);
+  z-index: 1;
+}
+
+.lyrics-bg-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+.lyrics-container-inner {
+  position: relative;
+  z-index: 5;
+  height: 100%;
+  padding: 40px;
+}
+
+.lyrics-layout {
+  display: flex;
+  height: 100%;
+  gap: 60px;
+  align-items: center;
+}
+
+.lyrics-left-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+  max-width: 400px;
 }
 
-.lyrics-content p {
-  margin: 0 0 12px 0;
-  padding: 6px 0;
-  font-size: 1rem;
-  transition: all 0.3s ease;
-  line-height: 1.5;
-  opacity: 0.7; /* 未激活歌词透明度降低 */
-}
-
-.lyrics-content p.active {
-  margin: 10px 0;
-  opacity: 1; /* 激活歌词完全显示 */
-}
-
-.no-song-selected {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-}
-
-.lyrics-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-}
-
-.lyrics-error, .no-lyrics {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  gap: 16px;
-}
-
-.lyrics-error i {
-  font-size: 2rem;
-  color: #ff4444;
-}
-
-/* 加载状态样式 */
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-}
-
-.small-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(29, 185, 84, 0.2);
+.rotating-cover {
+  width: 300px;
+  height: 300px;
   border-radius: 50%;
-  border-top-color: #1db954;
-  animation: spin 1s ease-in-out infinite;
+  position: relative;
+  box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.1), 0 20px 50px rgba(0, 0, 0, 0.4);
+  animation: rotate 20s linear infinite;
+  margin-bottom: 40px;
 }
 
-@keyframes spin {
+.rotating-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.cover-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  background-color: rgba(255,255,255,0.1);
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.2);
+  backdrop-filter: blur(5px);
+}
+
+.rotating-cover.paused {
+  animation-play-state: paused;
+}
+
+@keyframes rotate {
+  from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
 
-.loading p {
-  margin-top: 16px;
+.detail-title {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 8px;
 }
 
-/* 错误信息样式 */
-.error-message {
+.detail-artist, .detail-album {
+  font-size: 15px;
+  margin-bottom: 4px;
+  opacity: 0.8;
+}
+
+.lyrics-right-panel {
+  flex: 1.5;
+  height: 100%;
+  position: relative;
+}
+
+.lyrics-scroll-mask {
+  height: 400px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+}
+
+.lyrics-content {
+  text-align: left;
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.lyrics-content p {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 16px;
+  transition: all 0.4s ease;
+  transform-origin: left center;
+}
+
+.lyrics-status {
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  color: #ff4444;
-  text-align: center;
-  padding: 20px;
 }
 
-.error-message i {
-  font-size: 2rem;
-  margin-bottom: 12px;
-}
-
-.error-message p {
-  margin: 0 0 16px 0;
-}
-
-.retry-btn {
-  background-color: #1db954;
-  color: white;
-  border: none;
-  border-radius: 20px;
-  padding: 8px 16px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.retry-btn:hover {
-  background-color: #1ed760;
-}
-
-/* 空状态样式 */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  text-align: center;
-}
-
-.empty-state i {
-  font-size: 3rem;
-  margin-bottom: 16px;
-  opacity: 0.3;
-}
-
-.empty-state p {
-  margin: 4px 0;
-}
-
-/* 底部播放控制栏样式 */
+/* 底部播放控制栏 */
 .player-footer {
-  padding: 12px 24px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 90px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
-  transition: all 0.3s ease;
+  justify-content: space-between;
+  z-index: 100;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.player-footer.has-song {
+  transform: translateY(0);
 }
 
 .now-playing {
+  flex: 1;
   display: flex;
   align-items: center;
-  width: 300px;
+  min-width: 0;
+}
+
+.footer-cover-wrapper {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  margin-right: 16px;
+  flex-shrink: 0;
 }
 
 .now-playing-cover {
-  width: 56px;
-  height: 56px;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
   object-fit: cover;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
 }
 
-.now-playing-info {
-  margin-left: 14px;
-  overflow: hidden;
+.cover-glow {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  filter: blur(10px);
+  opacity: 0.6;
+  z-index: 1;
 }
 
 .now-playing-title {
-  margin: 0 0 4px 0;
-  font-size: 0.95rem;
+  font-size: 14px;
+  margin: 0 0 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .now-playing-artist {
+  font-size: 12px;
   margin: 0;
-  font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 播放控制按钮样式 */
-.play-controls {
-  flex: 1;
+.like-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  margin-left: 16px;
+  font-size: 18px;
+  transition: color 0.2s;
+}
+
+.like-btn:hover { color: #1db954 !important; }
+
+/* 播放控制器 */
+.play-controls-wrapper {
+  flex: 2;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+
+.play-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
 }
 
 .control-btn {
   background: none;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  font-size: 16px;
+  transition: all 0.2s;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
 }
 
 .control-btn:hover {
-  opacity: 0.8;
+  background-color: rgba(0,0,0,0.05);
+  transform: scale(1.1);
 }
 
-.shuffle-btn, .loop-btn {
-  width: 30px;
-  height: 30px;
-  font-size: 0.9rem;
-}
-
-.prev-btn, .next-btn {
-  width: 36px;
-  height: 36px;
-  font-size: 1.1rem;
-  margin: 0 8px;
-}
-
-.play-pause-btn {
-  width: 48px;
-  height: 48px;
-  background-color: #1db954;
-  color: white;
-  border-radius: 50%;
-  font-size: 1.2rem;
-  margin: 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
-}
-
-.play-pause-btn:hover {
-  transform: scale(1.05);
+.control-btn.sm {
+  font-size: 14px;
+  opacity: 0.6;
 }
 
 .control-btn.active {
-  color: #1db954;
+  color: #1db954 !important;
+  opacity: 1;
+  position: relative;
 }
 
-/* 进度条样式 */
-.progress-control {
-  flex: 2;
+.control-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  width: 4px;
+  height: 4px;
+  background-color: #1db954;
+  border-radius: 50%;
+}
+
+.play-pause-btn {
+  width: 40px;
+  height: 40px;
+  background-color: #fff;
+  color: #000;
+  border: none;
+  border-radius: 50%;
+  font-size: 16px;
   display: flex;
   align-items: center;
-  padding: 0 20px;
-}
-
-.current-time, .total-time {
-  font-size: 0.75rem;
-  width: 40px;
-}
-
-.progress-bar {
-  flex: 1;
-  height: 4px;
-  background-color: #e0e0e0;
-  border-radius: 2px;
-  margin: 0 12px;
-  position: relative;
+  justify-content: center;
   cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+
+.play-pause-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+}
+
+/* 进度条 */
+.progress-container {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.time-label {
+  font-size: 11px;
+  min-width: 35px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-bar-wrapper {
+  flex: 1;
+  height: 12px; /* 增加点击热区 */
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.progress-bar-wrapper:hover .progress-fill {
+  background-color: #1db954;
+}
+
+.progress-bg {
+  width: 100%;
+  height: 4px;
+  background-color: rgba(0,0,0,0.1); /* 在深色模式下自适应 */
+  border-radius: 2px;
 }
 
 .progress-fill {
   position: absolute;
-  top: 0;
   left: 0;
-  height: 100%;
-  background-color: #1db954;
+  height: 4px;
+  background-color: #555;
   border-radius: 2px;
-  transition: width 0.1s ease;
+  pointer-events: none;
+  transition: background-color 0.2s;
 }
 
 .progress-handle {
   position: absolute;
   top: 50%;
-  transform: translate(-50%, -50%);
   width: 12px;
   height: 12px;
-  background-color: #1db954;
+  background-color: #fff;
   border-radius: 50%;
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.2);
-  opacity: 0;
-  transition: opacity 0.2s ease;
+  transform: translate(-50%, -50%) scale(0);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  transition: transform 0.1s;
+  pointer-events: none;
 }
 
-.progress-bar:hover .progress-handle {
-  opacity: 1;
+.progress-bar-wrapper:hover .progress-handle {
+  transform: translate(-50%, -50%) scale(1);
 }
 
-/* 音量控制样式 */
+/* 音量控制 */
 .volume-control {
-  width: 200px;
+  flex: 1;
   display: flex;
+  justify-content: flex-end;
   align-items: center;
+  gap: 10px;
 }
 
-.volume-control i {
-  margin-right: 10px;
+.volume-slider-container {
+  width: 100px;
 }
 
 .volume-slider {
-  width: 100px;
+  -webkit-appearance: none;
+  width: 100%;
   height: 4px;
-  background-color: #e0e0e0;
   border-radius: 2px;
+  background-color: rgba(0,0,0,0.1);
+  background-image: linear-gradient(#555, #555);
+  background-repeat: no-repeat;
   outline: none;
+  cursor: pointer;
 }
 
 .volume-slider::-webkit-slider-thumb {
@@ -1718,38 +1973,119 @@ onMounted(() => {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #1db954;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
-/* 隐藏原生音频控件 */
-audio {
-  display: none;
+.volume-slider-container:hover .volume-slider::-webkit-slider-thumb {
+  opacity: 1;
 }
 
-/* 滚动条样式优化 */
+/* 滚动条美化 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #ccc;
-  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #aaa;
+  background: rgba(128, 128, 128, 0.4);
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .music-player {
+    height: 100vh;
+    border-radius: 0;
+    max-width: none;
+  }
+
+  .sidebar {
+    position: absolute;
+    left: 0;
+    top: 64px;
+    bottom: 90px;
+    z-index: 40;
+    transform: translateX(-100%);
+  }
+
+  .sidebar.active {
+    transform: translateX(0);
+  }
+
+  .lyrics-layout {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .lyrics-left-panel {
+    max-height: 40%;
+  }
+
+  .rotating-cover {
+    width: 200px;
+    height: 200px;
+    margin-bottom: 20px;
+  }
+
+  .lyrics-right-panel {
+    width: 100%;
+  }
+}
+
+/* Loading & Empty States */
+.loading-state, .error-state, .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  text-align: center;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(29, 185, 84, 0.1);
+  border-radius: 50%;
+  border-top-color: #1db954;
+  animation: spin 0.8s ease-in-out infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-icon-bg {
+  width: 80px;
+  height: 80px;
+  background-color: rgba(0,0,0,0.03);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  color: #ccc;
+  margin-bottom: 16px;
+}
+
+.retry-btn {
+  margin-top: 16px;
+  padding: 8px 20px;
+  background: #1db954;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
 }
 </style>
-
-
-
-
-
-
-

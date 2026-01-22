@@ -55,6 +55,7 @@
     "vuex": "^4.1.0"
   },
   "devDependencies": {
+    "@types/node": "^25.0.8",
     "@vitejs/plugin-vue": "^5.2.1",
     "copyfiles": "^2.4.1",
     "sass": "^1.89.2",

@@ -59,7 +59,7 @@ export const useArticleStore = defineStore('articlePage', {
                 // 处理分页边界：当前页无数据且页码>1时，回退到上一页并重新请求
                 if (this.articles.length === 0 && this.pageNum > 1) {
                     this.pageNum--
-                    await this.fetchArticleList()
+                    await this.fetchArticleList();
                 }
             } catch (error) {
                 console.error('获取文章列表失败：', error)

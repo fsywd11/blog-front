@@ -1,7 +1,7 @@
 <template>
   <div class="loading loading-active" v-show="loadingStore.isLoading">
     <div class="load-box">
-      <img class="loading-img" src="https://img.cdn1.vip/i/68d51470a49d7_1758794864.gif" alt="Loading">
+      <img class="loading-img" :src="previewImages" alt="Loading">
       <span>比卡丘正在带着数据走向你~~</span>
     </div>
   </div>
@@ -10,6 +10,7 @@
 <script setup lang="ts">
 import { useLoadingStore } from "@/stores/loading";
 const loadingStore = useLoadingStore()
+import previewImages from "@/assets/preview.gif"
 
 </script>
 

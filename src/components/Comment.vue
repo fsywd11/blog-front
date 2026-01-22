@@ -1,141 +1,238 @@
 <script setup lang="js">
-import {commentAddService, commentList} from "@/api/comment.js";
-import {ElMessage} from "element-plus";
-import {onMounted, ref, watch} from "vue";
-import {ChatLineSquare} from "@element-plus/icons-vue";
-// 评论相关数据
-const comments = ref([]);
+import { commentAddService, commentList,commentLikeService } from "@/api/comment.js";
+import { ElMessage } from "element-plus";
+import { ref, watch } from "vue";
+import { ChatLineSquare, Promotion, CaretBottom, CaretTop } from "@element-plus/icons-vue";
+import useUserInfoStore from '@/stores/userInfo.js';
 import userImg from '@/assets/用户.svg'
+import SvgIcon from "@/components/SvgIcon.vue";
+
+const userInfoStore = useUserInfoStore();
+const comments = ref([]);
+const replyContent = ref(''); // 局部回复框的内容
 
 const props = defineProps({
-  articleId: {
-    type: Number,
-    required: true
-  },
-  // 是否显示头部添加框
-  isShowHeader: {
-    type: Boolean,
-    default: true
-  },
-  // 评论类型
-  type: Number,
-  // 点赞类型
-  likeType: Number
-})
-
-const CommentList = async () => {
-  let result = await commentList(props.articleId);
-  comments.value = result.data;
-};
-
-watch(() => props.articleId, () => {
-  CommentList();
-}, {immediate: true});
-
-onMounted(() => {
-  CommentList();
+  articleId: { type: Number, required: true },
 });
 
+// 顶部主评论表单模型
 const commentModel = ref({
   articleId: props.articleId,
   content: '',
-})
+  userUrl: userInfoStore.info.userPic,
+  parentId: null,
+});
 
-//清空模型的数据
-const clearData = () => {
-  commentModel.value.articleId = props.articleId  // 修复：保留文章ID
-  commentModel.value.content = ''
-  commentModel.value.id = ''
-}
+// --- 逻辑处理 ---
 
-// 提交评论的方法
-const submitComment = async () => {
-  if (commentModel.value.content === '') {
-    ElMessage.warning('评论内容不能为空');
-    return;
-  }
+const convertToTree = (flatList) => {
+  const map = {};
+  const tree = [];
 
-  let result = await commentAddService(commentModel.value);
-  ElMessage.success(result.data ? result.data : '已收下您的点评');
-  await CommentList();
-  clearData();  // 移到这里，确保只有提交成功后才清空
-};
+  flatList.forEach(item => {
+    // 注入前端特有状态：_isExpanded(是否展开子评论), _isReplyVisible(是否显示回复框)
+    map[item.id] = {
+      ...item,
+      children: [],
+      _isExpanded: false,
+      _isReplyVisible: false
+    };
+  });
 
-// 处理键盘事件
-const handleKeyDown = (e) => {
-  // 如果按下的是Enter键
-  if (e.key === 'Enter') {
-    // 如果没有按下Shift键，则提交评论
-    if (!e.shiftKey) {
-      e.preventDefault(); // 阻止默认行为（换行）
-      submitComment();
+  flatList.forEach(item => {
+    const node = map[item.id];
+    if (item.parentId && map[item.parentId]) {
+      map[item.parentId].children.push(node);
+    } else {
+      tree.push(node);
     }
-    // 如果按下Shift+Enter，则保留默认换行行为
+  });
+  return tree;
+};
+
+const getCommentList = async () => {
+  try {
+    let result = await commentList(props.articleId);
+    comments.value = convertToTree(result.data || []);
+  } catch (error) {
+    ElMessage.error("获取评论失败");
   }
 };
+
+// 点赞功能
+const handleLike = async (item) => {
+  // 逻辑：向后端发送请求，成功后前端数值+1
+   const result =await commentLikeService(item.id);
+   if(result.data==="1"){
+     item.likeCount = item.likeCount + 1;
+   }else if(result.data==="0") {
+     item.likeCount = item.likeCount - 1;
+   }else {
+     ElMessage.error("操作失败");
+   }
+};
+
+const closeAllReplyBoxes = (comments) => {
+  comments.forEach(item => {
+    item._isReplyVisible = false;
+    if (item.children && item.children.length > 0) {
+      closeAllReplyBoxes(item.children);
+    }
+  });
+};
+
+// 点击回复：控制内嵌回复框的显示
+const toggleReplyBox = (item) => {
+  // 关闭其他所有正在打开的回复框（可选）
+   closeAllReplyBoxes(comments.value);
+  item._isReplyVisible = !item._isReplyVisible;
+  replyContent.value = '';
+};
+
+// 提交内嵌回复
+const submitInlineReply = async (parentItem) => {
+  if (!replyContent.value.trim()) return ElMessage.warning('请输入回复内容');
+
+  const data = {
+    articleId: props.articleId,
+    content: replyContent.value,
+    userUrl: userInfoStore.info.userPic,
+    // 始终挂载在顶级评论下，保持二级结构
+    parentId: parentItem.parentId || parentItem.id,
+  };
+
+  await commentAddService(data);
+  ElMessage.success('回复已发布');
+  parentItem._isReplyVisible = false;
+  await getCommentList();
+};
+
+// 提交顶部主评论
+const submitMainComment = async () => {
+  if (!commentModel.value.content.trim()) return ElMessage.warning('请输入评论内容');
+  await commentAddService(commentModel.value);
+  ElMessage.success('评论已发布');
+  commentModel.value.content = '';
+  await getCommentList();
+};
+
+watch(() => props.articleId, () => getCommentList(), { immediate: true });
 </script>
 
 <template>
-  <div class="comment-title">
-    <span><el-icon><ChatLineSquare /></el-icon>评论({{ comments.length }})</span>
-  </div>
-  <el-form class="comment-input" :model="commentModel">
-    <!-- 添加@keydown事件监听 -->
-    <textarea
-        class="textarea"
-        v-model="commentModel.content"
-        placeholder="留下你的精彩评论吧！按Enter提交，Shift+Enter换行"
-        @keydown="handleKeyDown"
-    />
-    <el-button type="primary" @click="submitComment">提交评论</el-button>
-  </el-form>
-  <!-- 评论列表 -->
-  <div class="comment-list">
-    <div v-for="(comment, index) in comments" :key="index">
-      <div class="comment">
-        <div class="comment-header">
-          <img class="comment-icon" :src=userImg alt="用户头像"/>
-          <div class="comment-username">
-            <p>{{ comment.username }}</p>
-          </div>
-          <p class="comment-time">{{ comment.createTime }}</p>
-        </div>
-        <div class="comment-text">
-          <p>{{ comment.content }}</p>
-        </div>
+  <div class="comment-wrapper">
+    <div class="comment-header-title">
+      <el-icon><ChatLineSquare /></el-icon>
+      <span>全部评论 ({{ comments.length }})</span>
+    </div>
+
+    <div class="input-card">
+      <textarea
+          class="custom-textarea"
+          v-model="commentModel.content"
+          placeholder="友善发言，共建和谐社区"
+      />
+      <div class="input-actions">
+        <span class="input-tip">分享你的见解...</span>
+        <el-button type="primary" :icon="Promotion" round @click="submitMainComment">
+          发布评论
+        </el-button>
       </div>
     </div>
-    <!-- 修复：正确处理空状态 -->
-    <div v-if="comments.length === 0">
-      <el-empty description="暂时没有评论"/>
+
+    <div class="comment-list-container">
+      <template v-if="comments.length > 0">
+        <div v-for="comment in comments" :key="comment.id" class="comment-item-group">
+
+          <div class="main-comment">
+            <el-avatar :size="40" :src="comment.userUrl || userImg" />
+            <div class="comment-body">
+              <div class="user-info">
+                <span class="username">{{ comment.username }}</span>
+                <span class="create-time">{{ comment.createTime }}</span>
+              </div>
+              <div class="comment-text">{{ comment.content }}</div>
+              <div class="comment-footer">
+                <span class="footer-action" >
+                                       <SvgIcon
+                                           icon-class="icon-dianzan"
+                                           @click="handleLike(comment)"
+                                           style=" width: 2.2em;height: 2.2em; vertical-align: -0.65em; cursor: pointer;"
+                                       /> {{ comment.likeCount || 0 }}
+                  <SvgIcon iconClass="icon-pinglun" @click="toggleReplyBox(comment)" style=" width: 1.5em;height: 1.5em; vertical-align: -0.3em;"/>
+                  回复</span>
+              </div>
+
+              <div v-if="comment._isReplyVisible" class="inline-reply-box">
+                <textarea v-model="replyContent" :placeholder="'回复 @' + comment.username"></textarea>
+                <el-button type="primary" size="small" @click="submitInlineReply(comment)">发布</el-button>
+              </div>
+
+              <div v-if="comment.children && comment.children.length > 0" class="sub-comments-list">
+                <div v-for="sub in (comment._isExpanded ? comment.children : comment.children.slice(0, 2))"
+                     :key="sub.id" class="sub-comment-item">
+                  <el-avatar :size="24" :src="sub.userUrl || userImg" />
+                  <div class="comment-body">
+                    <div class="user-info">
+                      <span class="username">{{ sub.username }}</span>
+                      <span class="create-time">{{ sub.createTime }}</span>
+                    </div>
+                    <div class="comment-text">
+                      <span v-if="sub.parentId !== comment.id" class="at-user">@某人 </span>
+                      {{ sub.content }}
+                    </div>
+                    <div class="comment-footer">
+                      <span class="footer-action" >
+                         <SvgIcon
+                             icon-class="icon-dianzan"
+                             @click="handleLike(sub)"
+                             style=" width: 2.2em;height: 2.2em; vertical-align: -0.65em; cursor: pointer;"
+                         />
+                        {{ sub.likeCount || 0 }}
+                        <SvgIcon iconClass="icon-pinglun" @click="toggleReplyBox(sub)" style=" width: 1.5em;height: 1.5em; vertical-align: -0.3em;"/>
+                        回复</span>
+                    </div>
+
+                    <div v-if="sub._isReplyVisible" class="inline-reply-box">
+                      <textarea v-model="replyContent" :placeholder="'回复 @' + sub.username"></textarea>
+                      <el-button type="primary" size="small" @click="submitInlineReply(sub)">发布</el-button>
+                    </div>
+                  </div>
+                </div>
+
+                <div v-if="comment.children.length > 2" class="expand-control" @click="comment._isExpanded = !comment._isExpanded">
+                  <template v-if="!comment._isExpanded">
+                    展开更多 {{ comment.children.length - 2 }} 条回复 <el-icon><CaretBottom /></el-icon>
+                  </template>
+                  <template v-else>
+                    收起回复 <el-icon><CaretTop /></el-icon>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <el-empty v-else description="暂无评论" />
     </div>
-    <el-divider v-if="comments.length !== 0">
-      --没有更多啦--
-    </el-divider>
   </div>
 </template>
 
 <style scoped lang="scss">
-.comment-title {
-  display: flex;
-  align-items: center;
-  font-size: 1.5em;
-  font-weight: bold;
-  margin: 2rem 0;
-
-  span {
-    margin-left: 0.5rem;
-  }
+.comment-wrapper {
+  max-width: 1000px;
+  margin: 40px auto;
 }
 
-.comment-input {
-  margin-bottom: 20px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
-  .textarea {
+/* 顶部输入框保留原有样式 */
+.input-card {
+  background: var(--bg);
+  border: 1px solid #e1e2e3;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 30px;
+  .custom-textarea {
     background-color: var(--textarea-color);
     color: var(--text);
     resize: none;
@@ -152,57 +249,79 @@ const handleKeyDown = (e) => {
     background-size: contain;
     background-attachment: scroll;
   }
-}
-
-.comment-list {
-  padding: 20px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 15px;
-  width: 100%;
-  height: auto;
-
-  .comment {
-    padding: 10px;
-    border-radius: 15px;
-    border: 1px solid var(--el-border-color);
-    margin-bottom: 5px;
-    transition: all 0.3s ease;
-    &:hover {
-      cursor: pointer;
-      transform: translateY(-5px);
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-    }
-  }
-
-  .comment-username {
+  .input-actions {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-  }
-
-
-  .comment-time  {
-    margin-left: 40px;
-  }
-
-  .comment-text {
-    border: 1px solid var(--el-border-color);
-    border-radius: 15px;
-    padding: 10px;
-    background-color: rgba(220, 216, 216, 0.43);
+    border-top: 1px solid #f0f0f0;
+    padding-top: 10px;
+    .input-tip { color: #999; font-size: 12px; }
   }
 }
 
-.comment-header {
+.comment-item-group { margin-bottom: 25px; }
+
+.main-comment {
   display: flex;
-  flex-direction: row;
-
-  .comment-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 45px;
-    border: 1px solid #393333;
+  gap: 15px;
+  .comment-body {
+    flex: 1;
+    .username { font-weight: 600; color: #61666d; font-size: 13px; }
+    .create-time { color: #9499a0; font-size: 12px; margin-left: 10px; }
+    .comment-text { margin: 8px 0; font-size: 15px; line-height: 1.5; color: #18191c; }
   }
 }
 
+.comment-footer {
+  display: flex;
+  gap: 20px;
+  .footer-action {
+    font-size: 13px;
+    color: #9499a0;
+    cursor: pointer;
+    &:hover { color: #00aeec; }
+  }
+}
 
+/* 内嵌回复框样式 */
+.inline-reply-box {
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  background: #f1f2f3;
+  padding: 10px;
+  border-radius: 4px;
+  textarea {
+    width: 100%;
+    height: 40px;
+    border: 1px solid #e3e5e7;
+    border-radius: 4px;
+    padding: 5px;
+    resize: none;
+    &:focus { outline: none; border-color: #00aeec; background: #fff; }
+  }
+}
+
+/* 子评论列表样式 - 仿B站 */
+.sub-comments-list {
+  margin-top: 15px;
+  .sub-comment-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    .comment-text { font-size: 14px; }
+  }
+}
+
+.expand-control {
+  font-size: 13px;
+  color: #9499a0;
+  cursor: pointer;
+  margin-top: 5px;
+  &:hover { color: #00aeec; }
+}
+
+.at-user { color: #00aeec; margin-right: 4px; cursor: pointer; }
 </style>

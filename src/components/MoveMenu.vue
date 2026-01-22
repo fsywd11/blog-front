@@ -8,7 +8,7 @@ import {
   HomeFilled,
   IceCreamRound,
   Link, PictureFilled,
-  Postcard, PriceTag, Shop, UserFilled
+  Postcard, PriceTag, Shop, Ticket, UserFilled
 } from "@element-plus/icons-vue";
 const emit = defineEmits(["update:closeDrawer"])
 
@@ -49,6 +49,7 @@ function isClose(){
           </el-icon>
           分类
         </el-menu-item>
+        <el-menu-item index="/homes/tag" @click="isClose"><el-icon><Ticket /></el-icon>标签</el-menu-item>
       </el-sub-menu>
       <el-sub-menu index="3">
         <template #title>

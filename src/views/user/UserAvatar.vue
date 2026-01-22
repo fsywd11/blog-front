@@ -14,7 +14,7 @@ const imgUrl = ref(userInfoStore.info.userPic)
 
 //图片上传成功地回调函数
 const uploadSuccess = (result) => {
-  imgUrl.value = result.data//base64
+  imgUrl.value = result.data.url//base64
 }
 
 import { userAvatarUpdateService } from '@/api/user.js'

@@ -59,5 +59,11 @@ export const articleListController = () => {
 
 //根据id获取文章详细信息
 export const articleInfoById = (id) => {
-    return request.get(`/article/${id}`)
+    return request.get(`/article/searchbyid/${id}`)
 }
+
+//智能文章推荐
+export const articleAIServices= (params) => {
+    return request.post(`/article/recommend`,null,{params:params})
+}
+

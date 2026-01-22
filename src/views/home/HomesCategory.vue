@@ -2,349 +2,301 @@
 import { ref, onMounted, computed } from 'vue';
 import { articleCateListService, articleListController } from "@/api/article.js";
 import Footer from "@/components/footer.vue";
-
-// 定义加载状态
-const loading = ref(true);
+// 假设您的 HomeRight 组件路径如下，请根据实际情况调整
+// import HomeRight from "./homeRight.vue";
+import { Timer, User, CollectionTag, ArrowRight } from '@element-plus/icons-vue';
+import HomeRight from '@/components/homeRight.vue';
+// --- 状态定义 ---
 const categoryLoading = ref(true);
 const articleLoading = ref(true);
+const moreLoading = ref(false);
 
-// 使用 ref 来存储分类数据
 const categories = ref([]);
-// 使用 ref 来存储文章数据
-const articles = ref([]);
-const currentArticles = ref([]);
-// 新增：当前选中的分类
+const allArticles = ref([]);
+const filteredArticles = ref([]);
+const displayedArticles = ref([]);
+
 const currentCategory = ref(null);
 
-// 计算属性：判断是否有分类数据
+// --- 分页配置 ---
+const pageSize = 5;
+const currentPage = ref(1);
+
+// --- 计算属性 ---
 const hasCategories = computed(() => categories.value.length > 0);
+const hasMore = computed(() => displayedArticles.value.length < filteredArticles.value.length);
 
-// 计算属性：判断是否有文章数据
-const hasArticles = computed(() => currentArticles.value.length > 0);
-
-// 处理分类选择
-const handleSelect = (key) => {
+// --- 逻辑处理 ---
+const handleSelect = async (key) => {
+  articleLoading.value = true;
+  currentPage.value = 1;
   const categoryId = parseInt(key);
-
-  // 更新当前选中的分类
   currentCategory.value = categories.value.find(cat => cat.id === categoryId);
 
-  // 如果选中的分类有文章，则筛选文章；否则显示空数组
-  currentArticles.value = articles.value.filter(
-      (article) => article.categoryId === categoryId
-  );
+  setTimeout(() => {
+    filteredArticles.value = allArticles.value.filter(article => article.categoryId === categoryId);
+    displayedArticles.value = filteredArticles.value.slice(0, pageSize);
+    articleLoading.value = false;
+  }, 450);
 };
 
-// 获取文章分类列表
-const fetchArticleCategories = async () => {
-  try {
-    const result = await articleCateListService();
-    // 假设后端返回的数据结构中有 data 字段存储分类列表
-    categories.value = result.data || [];
+const loadMore = () => {
+  if (moreLoading.value) return;
+  moreLoading.value = true;
+  setTimeout(() => {
+    const start = currentPage.value * pageSize;
+    const end = start + pageSize;
+    displayedArticles.value.push(...filteredArticles.value.slice(start, end));
+    currentPage.value++;
+    moreLoading.value = false;
+  }, 600);
+};
 
-    // 如果有分类数据，默认选中第一个分类
+const fetchInitialData = async () => {
+  try {
+    const [cateRes, articleRes] = await Promise.all([
+      articleCateListService(),
+      articleListController()
+    ]);
+    categories.value = cateRes.data || [];
+    allArticles.value = articleRes.data || [];
     if (hasCategories.value) {
       currentCategory.value = categories.value[0];
-    }
-  } catch (error) {
-    console.error('获取文章分类数据失败:', error);
-  } finally {
-    categoryLoading.value = false;
-    updateLoadingStatus();
-  }
-};
-
-// 获取文章列表
-const fetchArticles = async () => {
-  try {
-    const result = await articleListController();
-    // 假设后端返回的数据结构中有 data 字段存储文章列表
-    articles.value = result.data || [];
-
-    // 如果有分类数据，初始显示第一个分类的文章
-    if (hasCategories.value) {
       handleSelect(currentCategory.value.id.toString());
     }
   } catch (error) {
-    console.error('获取文章数据失败:', error);
+    console.error('初始化失败:', error);
   } finally {
-    articleLoading.value = false;
-    updateLoadingStatus();
+    categoryLoading.value = false;
   }
 };
 
-// 更新整体加载状态
-const updateLoadingStatus = () => {
-  loading.value = categoryLoading.value || articleLoading.value;
-};
+onMounted(() => fetchInitialData());
 
-// 移除 HTML 标签的工具函数
-const stripHtml = (html) => {
-  if (!html) return '';
-  return html.replace(/<[^>]+>/g, ''); // 匹配并移除所有 HTML 标签
-};
-
-// 截取文章内容前 N 个字
-const getShortContent = (content, length = 80) => {
-  if (!content) return '';
-
+const stripHtml = (html) => html ? html.replace(/<[^>]+>/g, '').trim() : '';
+const getShortContent = (content, length = 100) => {
   const text = stripHtml(content);
-  return text.length > length
-      ? `${text.slice(0, length)}...`
-      : text;
+  return text.length > length ? `${text.slice(0, length)}...` : text;
 };
-
-// 在组件挂载时调用获取分类数据和文章数据的函数
-onMounted(async () => {
-  await fetchArticleCategories();
-  await fetchArticles();
-});
+const formatDate = (dateStr) => new Date(dateStr).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
 </script>
 
 <template>
-  <div class="main-container">
-    <!-- 分类信息框 -->
-    <div class="category-info-box" v-if="currentCategory && !loading">
-      <h2 class="category-title">{{ currentCategory.categoryName || '未选择分类' }}</h2>
-      <p class="category-desc">创建者：{{ currentCategory.createUser || '未知' }}</p>
-    </div>
+  <div class="page-wrapper">
+    <div class="main-container">
 
-    <el-row>
-      <!-- 左侧分类菜单 -->
-      <el-col :span="5">
-        <el-card class="category-card">
-          <template #header>
-            <div class="category-header">文章分类</div>
-          </template>
+      <div class="notice-bar-category glass-card">
+        <p>分类</p>
+      </div>
 
-          <!-- 分类加载状态 -->
-          <template v-if="categoryLoading">
-            <el-skeleton animated />
-          </template>
-
-          <!-- 无分类数据 -->
-          <template v-else-if="!hasCategories">
-            <div class="empty-category">暂无分类数据</div>
-          </template>
-
-          <!-- 分类列表 -->
-          <template v-else>
-            <el-menu
-                :default-active="currentCategory?.id?.toString() || ''"
-                class="el-menu-vertical-demo"
-                @select="handleSelect"
-            >
-              <el-menu-item
-                  class="category-item"
-                  v-for="category in categories"
-                  :key="category.id"
-                  :index="category.id.toString()"
-              >
-                <span class="category-text">{{ category.categoryName }}</span>
-              </el-menu-item>
-            </el-menu>
-          </template>
-        </el-card>
-      </el-col>
-
-      <!-- 右侧文章列表 -->
-      <el-col :span="18">
-        <el-card class="article-list-card">
-          <template #header>
-            <div class="article-header">文章列表</div>
-          </template>
-
-          <!-- 文章加载状态 -->
-          <template v-if="articleLoading">
-            <el-skeleton animated count="3" />
-          </template>
-
-          <!-- 无文章数据 -->
-          <template v-else-if="!hasArticles">
-            <div class="empty-articles">
-              <p class="empty-text">暂无文章数据</p>
-              <p class="empty-hint" v-if="currentCategory">当前分类下没有文章</p>
-            </div>
-          </template>
-
-          <!-- 文章列表 -->
-          <template v-else>
-            <div class="article-list">
-              <el-card
-                  v-for="article in currentArticles"
-                  :key="article.id"
-                  @click="$router.push(`/homes/articleComment/${article.id}`)"
-                  class="article-card"
-              >
-                <template #header>
-                  <div class="card-header">
-                    {{ stripHtml(article.title) || '无标题' }}
-                  </div>
+      <el-row :gutter="25">
+        <el-col :xs="24" :md="5" :lg="5">
+          <div class="sticky-sidebar left-side">
+            <el-card class="glass-card nav-card" shadow="never">
+              <template #header>
+                <div class="menu-header">
+                  <el-icon><CollectionTag /></el-icon>
+                  <span>文章分类</span>
+                </div>
+              </template>
+              <el-skeleton :loading="categoryLoading" animated>
+                <template #default>
+                  <el-menu :default-active="currentCategory?.id?.toString()" class="custom-menu" @select="handleSelect">
+                    <el-menu-item v-for="cat in categories" :key="cat.id" :index="cat.id.toString()">
+                      <span class="menu-text">{{ cat.categoryName }}</span>
+                      <el-icon class="arrow-icon"><ArrowRight /></el-icon>
+                    </el-menu-item>
+                  </el-menu>
                 </template>
-                <div class="article-content">
-                  {{ getShortContent(article.content) }}
+              </el-skeleton>
+            </el-card>
+          </div>
+        </el-col>
+
+        <el-col :xs="24" :md="14" :lg="14">
+          <div class="content-area" v-loading="articleLoading">
+
+            <transition name="el-fade-in">
+              <div class="category-hero" v-if="currentCategory && !categoryLoading">
+                <el-tag effect="dark" round class="category-badge">当前分类</el-tag>
+                <h1 class="hero-title">{{ currentCategory.categoryName }}</h1>
+                <div class="hero-meta">
+                  <span>共 {{ filteredArticles.length }} 篇文章</span>
                 </div>
-                <div class="article-meta">
-                  <span class="publish-time">
-                    <i class="el-icon-time"></i>
-                    发布于：{{ new Date(article.createTime).toLocaleDateString() }}
-                  </span>
-                  <span class="author" v-if="article.createUser">
-                    <i class="el-icon-user"></i>
-                    作者：{{ article.createUser }}
-                  </span>
+              </div>
+            </transition>
+
+            <el-skeleton :loading="articleLoading && displayedArticles.length === 0" animated :count="2">
+              <template #default>
+                <div v-if="displayedArticles.length > 0">
+                  <transition-group name="staggered-list">
+                    <el-card
+                        v-for="(article, index) in displayedArticles"
+                        :key="article.id"
+                        class="glass-card article-item-card"
+                        :style="{ '--delay': (index % pageSize) * 0.1 + 's' }"
+                        @click="$router.push(`/homes/articleComment/${article.id}`)"
+                    >
+                      <h3 class="article-title">{{ article.title }}</h3>
+                      <p class="article-excerpt">{{ getShortContent(article.content) }}</p>
+                      <div class="article-footer">
+                        <div class="footer-left">
+                          <span class="meta-item"><el-icon><Timer /></el-icon>{{ formatDate(article.createTime) }}</span>
+                          <span class="meta-item" v-if="article.createUser"><el-icon><User /></el-icon>{{ article.createUser }}</span>
+                        </div>
+                        <span class="read-more">阅读原文 <el-icon><ArrowRight /></el-icon></span>
+                      </div>
+                    </el-card>
+                  </transition-group>
+
+                  <div class="pagination-trigger" v-if="hasMore">
+                    <el-button :loading="moreLoading" round class="load-more-btn" @click="loadMore">
+                      {{ moreLoading ? '正在加载' : '点击加载更多' }}
+                    </el-button>
+                  </div>
                 </div>
-              </el-card>
+                <el-empty v-else-if="!articleLoading" description="空空如也" :image-size="150" />
+              </template>
+            </el-skeleton>
+          </div>
+        </el-col>
+
+        <el-col :xs="24" :md="5" :lg="5">
+          <div class="sticky-sidebar right-side">
+            <div class="home-right-wrapper">
+
+              <HomeRight/>
+
             </div>
-          </template>
-        </el-card>
-      </el-col>
-    </el-row>
-  </div>
-  <div style="width: 100% ">
-    <Footer/>
+          </div>
+        </el-col>
+      </el-row>
+    </div>
+    <Footer />
   </div>
 </template>
 
 <style scoped lang="scss">
-.main-container {
-  margin-top: 56px;
-  padding: 10px;
+/* 基础变量复用 */
+.page-wrapper {
+  background-color: var(--card-bg);
   min-height: 100vh;
-  background: var(--bg);
 }
 
-.category-card, .article-list-card {
-  height: 100%;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.08);
-  background: var(--nav-bg);
-  backdrop-filter: none;
-  .el-menu-item {
-    background-color: rgba(255, 255, 255, 0);
-    &:hover .category-text{
-      transform: translateX(5px);
-      color: #dc40ff;
-    }
-    &.is-active {
-      color: #cf00ff;
-    }
-  }
-}
-
-.category-header, .article-header {
-  font-size: 18px;
-  font-weight: bold;
-  color: var(--text);
-}
-
-.article-list {
-  margin-top: 15px;
-  background: var(--nav-bg);
-  backdrop-filter: none;
-}
-
-.article-card {
-  margin-bottom: 15px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  border-radius: 8px;
-  background: var(--nav-bg);
-  backdrop-filter: none;
-
-  &:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
-  }
-}
-
-.card-header {
-  font-size: 18px;
-  font-weight: bold;
-  color: var(--text);
-  margin-bottom: 10px;
-  position: relative;
-  display: inline-block;/*功能是让元素以行内块级元素的方式显示,只显示元素内容下划线部分*/
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -5px;
-    left: 0;
-    width: 0;
-    height: 2px;
-    background: linear-gradient(60deg, rgb(228, 165, 222) 0%, rgb(190, 95, 213) 100%);
-    transition: width 0.3s ease;
-  }
-
-  .article-card:hover &::after {
-    width: 100%;
-  }
-}
-
-.article-content {
-  font-size: 14px;
-  color: var(--text);
-  line-height: 1.6;
-  margin-bottom: 10px;
-}
-
-.article-meta {
-  font-size: 12px;
-  color: #909399;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.category-text {
-  font-size: 15px;
-  transition: all 0.3s ease;
-}
-
-.category-info-box {
-  border-radius: 8px;
-  padding: 15px 20px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  background: var(--nav-bg);
-  backdrop-filter: none;
-}
-
-.category-title {
-  font-size: 20px;
-  font-weight: bold;
-  margin-bottom: 8px;
-  color: var(--text);
-}
-
-.category-desc {
-  font-size: 14px;
-  color: var(--text);
-}
-
-.empty-category, .empty-articles {
+.main-container {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 30px 0;
-  color: #909399;
+  max-width: 1400px; // 加宽容器以容纳三栏
+  margin: 60px auto;
+  padding: 0 20px;
 }
 
-.empty-text {
-  font-size: 16px;
-  margin-bottom: 5px;
+/* 顶部公告栏 */
+.notice-bar-category {
+  margin-top: 30px;
+  margin-bottom: 25px;
+  padding: 20px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 18px;
+  color: var(--text);
+  background: rgba(var(--bg-rgb), 0.6);
 }
 
-.empty-hint {
-  font-size: 14px;
+.glass-card {
+  background: var(--bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: 0.3s;
 }
 
+/* 侧边栏吸顶 */
+.sticky-sidebar {
+  position: sticky;
+  top: 80px;
+}
 
-.el-menu-vertical-demo{
-  background: var(--nav-bg);
-  .category-item{
+/* 文章分类菜单 */
+.custom-menu {
+  border: none;
+  background: transparent;
+  .el-menu-item {
+    height: 45px;
     color: var(--text);
+    border-radius: 8px;
+    margin-bottom: 5px;
+    &.is-active {
+      background: linear-gradient(90deg, #764ba21a, transparent) !important;
+      color: #764ba2;
+      font-weight: bold;
+    }
   }
+}
+
+/* 中间 Hero */
+.category-hero {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  padding: 30px;
+  border-radius: 16px;
+  color: #fff;
+  margin-bottom: 20px;
+  .hero-title { font-size: 26px; margin: 10px 0; }
+  .hero-meta { font-size: 13px; opacity: 0.8; }
+}
+
+/* 文章卡片级联动画 */
+.article-item-card {
+  margin-bottom: 18px;
+  cursor: pointer;
+  opacity: 0;
+  animation: cardFadeIn 0.5s ease forwards;
+  animation-delay: var(--delay);
+  &:hover { transform: translateY(-3px); border-color: #764ba2; }
+
+  .article-title { font-size: 19px; color: var(--text); margin-bottom: 10px; }
+  .article-excerpt { font-size: 14px; color: var(--text); opacity: 0.7; line-height: 1.5; margin-bottom: 15px; }
+
+  .article-footer {
+    display: flex; justify-content: space-between; border-top: 1px solid rgba(0,0,0,0.04); padding-top: 12px;
+    .meta-item { font-size: 12px; color: #909399; margin-right: 15px; display: inline-flex; align-items: center; gap: 4px; }
+    .read-more { font-size: 12px; color: #764ba2; }
+  }
+}
+
+/* 右侧栏特定样式 */
+.info-card {
+  padding: 20px;
+  text-align: center;
+  .avatar-placeholder { width: 80px; height: 80px; background: #ddd; border-radius: 50%; margin: 0 auto 15px; border: 3px solid #fff; }
+  h4 { color: var(--text); margin-bottom: 5px; }
+  .motto { font-size: 12px; color: #909399; margin-bottom: 20px; }
+  .stats {
+    display: flex; justify-content: space-around;
+    .stat-item {
+      display: flex; flex-direction: column;
+      span { font-weight: bold; color: var(--text); }
+      label { font-size: 12px; color: #909399; }
+    }
+  }
+}
+
+/* 动画定义 */
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.staggered-list-enter-active { transition: all 0.4s; }
+.staggered-list-enter-from { opacity: 0; transform: scale(0.98); }
+
+.pagination-trigger { display: flex; justify-content: center; margin-top: 20px; }
+.load-more-btn { border-color: #764ba2; color: #764ba2; }
+
+/* 响应式调整 */
+@media (max-width: 992px) {
+  .main-container { margin-top: 20px; }
+  .right-side { margin-top: 20px; position: static; }
 }
 </style>

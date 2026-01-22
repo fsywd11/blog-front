@@ -1,7 +1,7 @@
 <script setup lang="js">
-import {ref, onMounted, onUnmounted} from 'vue';
+import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import categoryManageStore from '@/stores/categoryInfo.js';
-import {articleCateListService, articleInfoServices} from '@/api/article';
+import { articleCateListService, articleInfoServices } from '@/api/article';
 import Wave from '@/components/Wave.vue';
 import HomeRight from '@/components/homeRight.vue';
 import Footer from "@/components/footer.vue";
@@ -9,7 +9,7 @@ import CarouselImage from "@/components/CarouselImage.vue";
 import articleInfoStore from "@/stores/ArticleInfo.js";
 import 'es6-promise/auto';
 import SvgIcon from '@/components/SvgIcon.vue';
-import {commentList} from "@/api/comment.js";
+import { commentList } from "@/api/comment.js";
 // 新增：导入点赞相关API
 import {
   articleAddCollect,
@@ -18,7 +18,6 @@ import {
   articleListByArticleId,
   articleListByCollectId
 } from "@/api/likeCollect.js";
-
 const isLoading = ref(true);
 // 要显示的完整文字数组
 const fullTexts = [
@@ -51,7 +50,6 @@ const fetchCategories = () => {
 
 fetchCategories();
 
-
 const articleManage = articleInfoStore();
 
 // 当前显示的句子索引
@@ -75,7 +73,7 @@ const getShortContent = (content, length = 80) => {
 
 // 根据文章的 categoryId 找到文章分类名字
 const getCategoryName = (categoryId) => {
-  const category = categorys.value.find(({id}) => id === categoryId);
+  const category = categorys.value.find(({ id }) => id === categoryId);
   return category ? category.categoryName : '未知分类';
 };
 
@@ -138,13 +136,46 @@ const articles = ref([]);
 // 存储文章评论数量的映射
 const articleCommentsCount = ref({});
 
-import {useTokenStore} from '@/stores/token.js'
+import { useTokenStore } from '@/stores/token.js'
 const tokenStore = useTokenStore();
+
+// 新增：存储观察者实例
+const observer = ref(null);
+
+// 新增：初始化Intersection Observer
+const initObserver = () => {
+  // 配置：元素进入视口10%时触发
+  const options = {
+    root: null,
+    rootMargin: '0px',
+    threshold: 0.1
+  };
+
+  // 创建观察者
+  observer.value = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        // 元素进入视口，添加动画类
+        entry.target.classList.add('article-fade-in');
+        // 只触发一次动画，停止观察该元素
+        observer.value.unobserve(entry.target);
+      }
+    });
+  }, options);
+
+  // 观察所有文章卡片
+  const articleCards = document.querySelectorAll('.article-card-item');
+  articleCards.forEach(card => {
+    observer.value.observe(card);
+  });
+};
+
 // 获取文章分页列表数据
 const ArticleList = () => {
   let params = {
     pageNum: pageNum.value,
-    pageSize: pageSize.value
+    pageSize: pageSize.value,
+    state: "已发布"
   };
 
   articleInfoServices(params)
@@ -177,7 +208,7 @@ const ArticleList = () => {
           fetchCommentsCount(article.id);
           article.likeCount = 0;
         });
-        if(tokenStore.token){
+        if (tokenStore.token) {
           // 加载点赞数据
           //判断当前用户是否已点赞
           fetchAllLikeData();
@@ -188,6 +219,15 @@ const ArticleList = () => {
         }
         allCollect();
         allLike();
+
+        // 新增：DOM更新后初始化观察者
+        nextTick(() => {
+          // 先清理旧的观察者
+          if (observer.value) {
+            observer.value.disconnect();
+          }
+          initObserver();
+        });
       })
       .catch(error => {
         console.error('Failed to fetch article list:', error);
@@ -217,6 +257,11 @@ onMounted(() => {
 onUnmounted(() => {
   clearInterval(textInterval);
   clearInterval(imageInterval);
+  // 新增：销毁观察者
+  if (observer.value) {
+    observer.value.disconnect();
+    observer.value = null;
+  }
 });
 
 // 获取所有文章的点赞数据（数量+状态）
@@ -237,7 +282,7 @@ const getLikeData = async (article) => {
   }
 };
 
-const fetchAllCollectData=async () => {
+const fetchAllCollectData = async () => {
   for (const article of articles.value) {
     await getCollectData(article);
   }
@@ -253,46 +298,43 @@ const getCollectData = async (article) => {
   }
 };
 
-const likeAdd =async (article) => {
+const likeAdd = async (article) => {
   await articleAddLike(article.id);
   await getLikeData(article);
   await allLike();
 };
 
-
-const likeDelete =async (article) => {
+const likeDelete = async (article) => {
   await articleDeleteLike(article.id);
   await getLikeData(article);
   await allLike();
 };
 
-const collectAdd =async (article) => {
+const collectAdd = async (article) => {
   await articleAddCollect(article.id);
   await getCollectData(article);
   await allCollect();
 };
 
-const collectDelete =async (article) => {
+const collectDelete = async (article) => {
   await articleDeleteCollect(article.id);
   await getCollectData(article);
   await allCollect();
 };
 
-const allLike=async () => {
+const allLike = async () => {
   for (const article of articles.value) {
     const result = await articleLikeListService(article.id);
-    article.allLike=result.data.length;
+    article.allLike = result.data.length;
   }
 };
 
-const allCollect=async () => {
+const allCollect = async () => {
   for (const article of articles.value) {
     const result = await articleCollectListService(article.id);
-    article.allCollect=result.data.length;
+    article.allCollect = result.data.length;
   }
 };
-
-
 
 let end = '_';
 const dropClick = () => {
@@ -314,7 +356,7 @@ const dropClick = () => {
     <div class="text-container">“{{ displayedText }}{{end}}”</div>
   </div>
   <div class="blank-container">
-<!--下拉箭头-->
+    <!--下拉箭头-->
     <div class="arrow-drop">
       <div class="arrow-wrapper bounce-arrow">
         <div class="custom-arrow" @click="dropClick()"></div>
@@ -351,7 +393,12 @@ const dropClick = () => {
           >
           </el-skeleton>
           <!-- 循环渲染多篇文章 -->
-          <div class="el-card "  v-show="!isLoading"  v-for="(article, index) in articles" :key="article.id">
+          <div
+              class="el-card article-card-item"
+              v-show="!isLoading"
+              v-for="(article, index) in articles"
+              :key="article.id"
+          >
             <div :class="['article-layout', { 'image-left': index % 2 === 0, 'image-right': index % 2 === 1 }]">
               <div class="article-image-wrapper" @click="$router.push(`/homes/articleComment/${article.id}`)">
                 <img v-lazy="article.coverImg" alt="文章图片" class="articlePage">
@@ -389,6 +436,16 @@ const dropClick = () => {
                 <div class="article-summary-wrapper">
                   <div v-html="getShortContent(article.content)"></div>
                 </div>
+                <div class="article-tags-row" v-if="article.tags && article.tags.length > 0">
+                  <el-tag
+                      v-for="tag in article.tags"
+                      :key="tag.id"
+                      size="small"
+                      class="article-tag-yellow"
+                  >
+                    {{ tag.name }}
+                  </el-tag>
+                </div>
                 <div class="article-time-wrapper">
                   <span>发布于:{{ article.createTime }}&nbsp;&nbsp;更新于:{{ article.updateTime }}</span>
                 </div>
@@ -419,8 +476,6 @@ const dropClick = () => {
 </template>
 
 <style lang="scss" scoped>
-
-
 /*图片位置*/
 .image-wrapper {
   position: fixed;
@@ -485,6 +540,29 @@ const dropClick = () => {
       font-size: clamp(1.2rem, 4vw, 1.8rem); /* 进一步限制最小/最大字体 */
       line-height: 1.3; /* 减小行高，避免换行后占用过多高度 */
     }
+  }
+}
+
+/* 新增：标签行样式 */
+.article-tags-row {
+  height: 15%;
+  display: flex;
+  align-items: center; // 这一行负责让“这一行”标签在容器里垂直居中
+  justify-content: flex-start; // 标签从左侧开始排，如果想让整行标签也居中，改位 center
+  flex-wrap: wrap;
+  gap: 5px;
+  overflow: hidden;
+
+  .article-tag-yellow {
+    background-color: #fdf6ec;
+    border-color: #f5dab1;
+    color: #e6a23c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    height: 24px; // 固定一个高度有助于更好的居中视觉效果
+    &:hover { background-color: #e6a23c; color: white; }
   }
 }
 
@@ -575,7 +653,7 @@ const dropClick = () => {
   flex-direction: column; /* 设置为垂直排列 */
   justify-content: center;
   align-items: center;
-  background-color: var(--bg);
+  background-color:var(--card-bg);
 
   .el-container {
     display: flex;
@@ -585,7 +663,7 @@ const dropClick = () => {
     .el-aside {
       .left-article {
         padding: 10px;
-        background-color:var(--card-bg);
+        background-color: var(--bg);
         height: auto;
         border-radius: 15px;
       }
@@ -603,13 +681,39 @@ const dropClick = () => {
         border: 1px solid rgba(0, 0, 0, 0.1);
       }
 
-      .el-card {
-        margin-bottom: 10px;
+      // 文章卡片动画样式
+      .article-card-item {
+        // 初始状态：隐藏+位移+透明
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+        transition: all 0.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+        will-change: opacity, transform; // 优化性能
+
+        // 动画触发后的状态：弹出+渐显
+        &.article-fade-in {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        &:hover{
+          cursor: pointer;
+          transform: translateY(-5px);
+        }
+
+        // 原有样式
+        margin-bottom: 30px;
         display: flex;
         border-radius: 15px;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         height: 250px; // 确保每个卡片高度一致
         flex-direction: row;
+
+        // 按索引添加延迟，实现依次显示
+        &:nth-child(1) { transition-delay: 0.05s; }
+        &:nth-child(2) { transition-delay: 0.1s; }
+        &:nth-child(3) { transition-delay: 0.15s; }
+        &:nth-child(4) { transition-delay: 0.2s; }
+        &:nth-child(5) { transition-delay: 0.25s; }
+
         .article-layout {
           display: flex;
           width: 100%;
@@ -666,122 +770,62 @@ const dropClick = () => {
           color: var(--text);
           background-color: var(--bg);
 
-
-        .article-title-wrapper {
-          height: 20%;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          span{
-            &:hover{
-              color: #2977ef;
-              cursor: pointer;
+          .article-title-wrapper {
+            height: 20%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            span{
+              &:hover{
+                color: #2977ef;
+                cursor: pointer;
+              }
             }
           }
-        }
 
-        .article-summary-wrapper {
-          height: 60%;
-          overflow: hidden;
-          padding-right: 10px; /* 为滚动条留出空间 */
-          text-overflow: ellipsis;
-         /* white-space: nowrap;：防止文本换行，确保省略号生效。*/
-        }
-
-        .article-time-wrapper {
-          height: 20%;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .article-stats-wrapper {
-          height: 20%;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-          font-size: 14px;
-          font-weight: bold;
-        }
-        }
-      }
-
-      @media screen and (max-width: 900px) {
-        .el-card{
-          .article-layout{
-            flex-direction: column;
-          }
-          .article-image-wrapper{
-            flex: 5;
-            width: 100%;
-            position: relative;
-            height: 100%;
-            overflow: hidden; // 防止图片溢出容器
+          .article-summary-wrapper {
+            height: 60%;
+            overflow: hidden;
+            padding-right: 10px; /* 为滚动条留出空间 */
+            text-overflow: ellipsis;
+            /* white-space: nowrap;：防止文本换行，确保省略号生效。*/
           }
 
-          .articleContent {
-            flex: 5;
-            margin: 0;
-            width: 100%;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            .article-title-wrapper {
-              flex: 0.25;
-            }
-
-            .article-summary-wrapper {
-              flex: 0.25;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-              max-height: 100%;
-            }
-
-            .article-time-wrapper {
-              flex: 0.25;
-            }
-
-            .article-stats-wrapper {
-              flex: 0.25;
-            }
-          }
-          /*从左往右*/
-          .image-left {
-            flex-direction: column;
+          .article-time-wrapper {
+            height: 20%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
           }
 
-          /*从右往左*/
-          .image-right {
-            flex-direction: column;
-          }
-
-          .articlePage {
-            width: 100%;
-            height: 100%;
-            flex: 5;
-            object-fit: cover;
+          .article-stats-wrapper {
+            height: 20%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 14px;
+            font-weight: bold;
           }
         }
       }
     }
-  }
 
-  .el-main {
-    margin: 0;
-    padding: 0;
+    .el-main {
+      margin: 0;
+      padding: 0;
 
-    .right-userLogo {
-      padding: 0 10px 0 20px;
-      overflow: hidden;
+      .right-userLogo {
+        padding: 0 10px 0 20px;
+        overflow: hidden;
+      }
     }
   }
 }
 
+/* 优化后的响应式样式 */
 @media screen and (max-width: 900px) {
   .image-container .el-container {
-    width: 100%;
+    width: 95%; // 增加手机端宽度利用率
   }
 
   .image-container .el-container .el-aside {
@@ -791,5 +835,108 @@ const dropClick = () => {
   .image-container .el-container .el-main {
     display: none;
   }
+
+  .image-container .el-container .el-aside .article-card-item {
+    flex-direction: column;
+    height: auto;           // 关键：高度由内容撑开
+    min-height: 400px;      // 设置一个合理的最小高度
+    margin-bottom: 20px;
+
+    .article-layout {
+      flex-direction: column !important; // 强制纵向布局
+    }
+
+    .article-image-wrapper {
+      width: 100%;
+      height: 200px; // 手机端固定图片高度，防止过大
+      flex: none;    // 取消 flex:5
+    }
+
+    .articleContent {
+      width: 100%;
+      flex: none;
+      padding: 15px;
+      gap: 10px; // 增加元素间距
+
+      .article-title-wrapper {
+        height: auto;
+        white-space: normal; // 允许标题换行
+        margin-bottom: 5px;
+
+        span {
+          font-size: 1.1em;
+          display: -webkit-box;
+          -webkit-line-clamp: 2; // 标题最多显示两行
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+      }
+
+      .article-summary-wrapper {
+        height: auto;
+        max-height: 60px; // 限制摘要高度
+        margin-bottom: 8px;
+        font-size: 0.9em;
+        color: #666;
+        display: -webkit-box;
+        -webkit-line-clamp: 2; // 摘要最多显示两行
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .article-tags-row {
+        height: auto !important;
+        margin: 5px 0;
+        display: flex;
+        flex-wrap: wrap;
+      }
+
+      .article-stats-wrapper {
+        height: auto;
+        padding-top: 5px;
+        border-top: 1px dashed #eee; // 增加分隔线
+        font-size: 12px;
+      }
+
+      .article-time-wrapper {
+        height: auto;
+        font-size: 11px;
+        color: #999;
+      }
+    }
+
+    /* 强制覆盖左右布局的逻辑 */
+    .image-left, .image-right {
+      flex-direction: column !important;
+    }
+
+    .articlePage {
+      width: 100%;
+      height: 100%;
+    }
+  }
+}
+
+// 标题缩放动画（补全原有缺失的动画）
+@keyframes titleScale {
+  0% {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+// 图片切换过渡动画
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.5s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

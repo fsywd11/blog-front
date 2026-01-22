@@ -2,7 +2,7 @@
 import HomeRight from '@/components/homeRight.vue';
 import Footer from "@/components/footer.vue";
 import {ChatLineSquare, Loading} from "@element-plus/icons-vue";
-import {ref} from "vue";
+import {ref, computed, onMounted, onUnmounted} from "vue";
 // 引入封装后的编辑器
 import QuillEditor from '@/components/QuillEditor.vue';
 // Markdown 解析 + 代码高亮
@@ -31,6 +31,23 @@ const visibleDrawer = ref(false)
 const loading = ref({
   list: false, // 列表加载
   submit: false // 提交加载
+});
+
+// 修改：将 isMobile 改为 ref 响应式数据，而非 computed
+const isMobile = ref(window.innerWidth <= 900);
+
+// 监听窗口大小变化，主动更新 isMobile 状态
+const handleResize = () => {
+  // 核心修改：实时更新 isMobile 的值
+  isMobile.value = window.innerWidth <= 900;
+};
+
+onMounted(() => {
+  window.addEventListener('resize', handleResize);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize);
 });
 
 // 留言数据模型
@@ -137,9 +154,6 @@ MessageList();
               <span>3、进行在线交流：留言板不仅是一个留言的平台，还是一个与其他用户进行实时交流的地方。您可以通过留言与他人进行私聊，分享更多的讨论和信息。</span>
               <span>支持：普通文档，markdown</span>
             </div>
-            <div class="comment-title">
-              <span><el-icon><ChatLineSquare/></el-icon>留言列表</span>
-            </div>
 
             <!-- 留言列表标题 -->
             <div class="comment-title">
@@ -207,42 +221,62 @@ MessageList();
       <Footer/>
     </div>
 
-    <!-- 留言抽屉 -->
+    <!-- 留言抽屉 - 响应式适配 -->
     <el-drawer
         v-model="visibleDrawer"
         :with-header="false"
-        direction="rtl"
-        size="50%"
+        :direction="isMobile ? 'btt' : 'rtl'"
+        :size="isMobile ? '100%' : '50%'"
         :disabled="loading.submit"
+        :close-on-click-modal="!loading.submit"
+        class="message-drawer"
     >
-      <el-form :model="messageModel" class="comment-form">
-        <el-form-item label="留言内容" label-width="80px">
-          <!-- 封装的编辑器组件 -->
-          <QuillEditor
-              v-model="messageModel.content"
-              :height="400"
-              :custom-options="commentEditorOptions"
-              :loading="loading.submit"
-              show-markdown-tip
-          />
-        </el-form-item>
-        <div class="form-btn-group">
+      <div class="drawer-content" :class="{ mobile: isMobile }">
+        <!-- 移动端抽屉头部 -->
+        <div class="drawer-header" v-if="isMobile">
+          <h3>发表留言</h3>
           <el-button
-              type="warning"
+              icon="el-icon-close"
+              circle
               @click="visibleDrawer = false"
               :disabled="loading.submit"
-          >
-            取消
-          </el-button>
-          <el-button
-              type="primary"
-              @click="addMessage(messageModel)"
-              :loading="loading.submit"
-          >
-            {{ loading.submit ? '提交中...' : '提交留言' }}
-          </el-button>
+          ></el-button>
         </div>
-      </el-form>
+
+        <el-form :model="messageModel" class="comment-form">
+          <el-form-item
+              label="留言内容"
+              :label-width="isMobile ? '70px' : '80px'"
+          >
+            <!-- 编辑器高度适配 -->
+            <QuillEditor
+                v-model="messageModel.content"
+                :height="isMobile ? 300 : 400"
+                :custom-options="commentEditorOptions"
+                :loading="loading.submit"
+                show-markdown-tip
+            />
+          </el-form-item>
+          <div class="form-btn-group">
+            <el-button
+                type="warning"
+                @click="visibleDrawer = false"
+                :disabled="loading.submit"
+                :size="isMobile ? 'large' : 'default'"
+            >
+              取消
+            </el-button>
+            <el-button
+                type="primary"
+                @click="addMessage(messageModel)"
+                :loading="loading.submit"
+                :size="isMobile ? 'large' : 'default'"
+            >
+              {{ loading.submit ? '提交中...' : '提交留言' }}
+            </el-button>
+          </div>
+        </el-form>
+      </div>
     </el-drawer>
   </div>
 </template>
@@ -256,7 +290,7 @@ MessageList();
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background-color: var(--bg);
+  background-color: var(--card-bg);
   overflow-wrap: break-word;
   word-break: break-all;
 
@@ -284,7 +318,7 @@ MessageList();
 
       .left-article {
         padding: 10px;
-        background-color: var(--card-bg);
+        background-color: var(--bg);
         height: auto;
         border-radius: 15px;
         border: 2px solid var(--border);
@@ -318,15 +352,74 @@ MessageList();
   }
 }
 
+// 留言抽屉样式
+.message-drawer {
+  .drawer-content {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+
+    // 移动端抽屉头部样式
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 5px 15px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--el-border-color-lighter);
+
+      h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+    }
+
+    // 移动端内容适配
+    &.mobile {
+      padding: 10px;
+    }
+  }
+}
+
 // 留言表单样式
 .comment-form {
   padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.el-form-item__label) {
+    font-weight: 500;
+  }
 
   .form-btn-group {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
     margin-top: 20px;
+
+    // 移动端按钮适配
+    :deep(.el-button) {
+      &.el-button--large {
+        height: 44px;
+        font-size: 16px;
+      }
+    }
+  }
+
+  // 移动端表单适配
+  .mobile & {
+    padding: 0;
+    .form-btn-group {
+      justify-content: space-between;
+      padding: 10px 0;
+
+      :deep(.el-button) {
+        flex: 1;
+        margin: 0 5px;
+      }
+    }
   }
 }
 
@@ -507,10 +600,23 @@ MessageList();
   .login-container .el-container .all-container .el-main {
     display: none;
   }
-}
 
-// 其他原有样式（省略重复部分）
-.copyright, .article-content, .head_title, .tipping, .qrCode, .goOn {
-  // 保留原有样式
+  // 移动端抽屉样式优化
+  :deep(.el-drawer__wrapper) {
+    bottom: 0;
+    top: auto;
+
+    .el-drawer {
+      height: 90vh !important;
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  // 移动端留言按钮适配
+  .comment-title .button-get {
+    padding: 10px 15px;
+    font-size: 14px;
+  }
 }
 </style>
